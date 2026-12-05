@@ -14,14 +14,17 @@ const saveProgress = () => localStorage.setItem('hamigaki-progress', JSON.string
 
 // 磨く順番: 下の右 → 下の左 → 上の右 → 上の左(右/左は本人から見た向き)
 const AREAS = [
-  { key: 'lr', side: 'right', label: 'した の みぎ', say: 'したの はの、みぎがわを みがこう' },
-  { key: 'll', side: 'left',  label: 'した の ひだり', say: 'したの はの、ひだりがわを みがこう' },
-  { key: 'ur', side: 'right', label: 'うえ の みぎ', say: 'うえの はの、みぎがわを みがこう' },
-  { key: 'ul', side: 'left',  label: 'うえ の ひだり', say: 'うえの はの、ひだりがわを みがこう' },
+  { key: 'lr', side: 'right', label: 'した の みぎ', say: 'したの 歯の、みぎがわを みがこう' },
+  { key: 'll', side: 'left',  label: 'した の ひだり', say: 'したの 歯の、ひだりがわを みがこう' },
+  { key: 'ur', side: 'right', label: 'うえ の みぎ', say: 'うえの 歯の、みぎがわを みがこう' },
+  { key: 'ul', side: 'left',  label: 'うえ の ひだり', say: 'うえの 歯の、ひだりがわを みがこう' },
 ];
 
-// コレクションカード: 累計コイン30まいごとに1まい
-const CARD_STEP = 30;
+// コインは磨けている間 0.25秒ごとに1まい(10秒で最大40まい)
+const COIN_MS = 250;
+const PERFECT_BONUS = 10;
+// コレクションカード: 累計コイン120まいごとに1まい
+const CARD_STEP = 120;
 const CARDS = [
   ['🦖', 'ティラノサウルス'], ['🌍', 'ちきゅう'], ['🦕', 'ブラキオサウルス'], ['🌕', 'つき'],
   ['🦴', 'トリケラトプス'], ['🔴', 'かせい'], ['🐊', 'スピノサウルス'], ['🪐', 'どせい'],
@@ -79,7 +82,7 @@ function tone(freq, start, dur, vol = 0.12, type = 'sine') {
   o.start(t); o.stop(t + dur + 0.02);
 }
 const sfx = {
-  coin: () => { tone(988, 0, 0.08); tone(1319, 0.07, 0.25); },
+  coin: () => { const f = [1319, 1568, 1760, 2093, 2349][Math.floor(Math.random() * 5)]; tone(f, 0, 0.12, 0.07); tone(f * 1.5, 0.05, 0.14, 0.04); },
   next: () => { tone(660, 0, 0.15, 0.1, 'triangle'); tone(880, 0.15, 0.25, 0.1, 'triangle'); },
   tick: () => tone(520, 0, 0.12, 0.08, 'triangle'),
   fanfare: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.14, i === 3 ? 0.6 : 0.18, 0.12, 'triangle')),
@@ -325,18 +328,21 @@ function endArea() {
   const a = game.order[game.idx];
   const ratio = game.good / (settings.sec * 1000);
   const star = ratio >= 0.7 ? 3 : ratio >= 0.4 ? 2 : ratio > 0.1 ? 1 : 0;
-  if (star === 3) addCoins(3, '✨'); // パーフェクトボーナス
+  if (star === 3) addCoins(PERFECT_BONUS, '🌈'); // パーフェクトボーナス
   game.results.push({ label: a.label, star });
   document.querySelector(`.q[data-area="${a.key}"]`)?.classList.add('done');
 }
 
-function addCoins(n, emoji = '🪙') {
+const POPS = ['🪙', '✨', '💖', '⭐', '🪙', '🦄'];
+function addCoins(n, emoji) {
+  emoji ??= POPS[Math.floor(Math.random() * POPS.length)];
   game.coins += n;
   $('scoreNum').textContent = game.coins;
   const sc = $('score'); sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump');
   const p = document.createElement('div');
   p.className = 'pop'; p.textContent = n > 1 ? `${emoji}+${n}` : emoji;
-  p.style.left = `${40 + Math.random() * 20}%`;
+  p.style.left = `${25 + Math.random() * 50}%`;
+  p.style.top = `${30 + Math.random() * 25}%`;
   $('pops').appendChild(p);
   setTimeout(() => p.remove(), 1000);
   sfx.coin();
@@ -385,7 +391,7 @@ function loop(now) {
   // brush
   const total = settings.sec * 1000;
   if (okShown) game.good += dt;
-  while (game.good >= (game.awarded + 1) * 1000) { game.awarded++; addCoins(1); }
+  while (game.good >= (game.awarded + 1) * COIN_MS) { game.awarded++; addCoins(1); }
   const left = Math.max(0, total - el);
   setRing(left / total, Math.ceil(left / 1000));
   const sl = Math.ceil(left / 1000);
