@@ -1,6 +1,6 @@
 // はみがき コイン: 一度開けばオフラインでも動くようにキャッシュする。
 // アプリ本体はネット優先(更新がすぐ届く)、大きなモデル/wasm はキャッシュ優先。
-const CACHE = 'hamigaki-v1';
+const CACHE = 'hamigaki-v2';
 const HEAVY = /\/(models|vendor)\//;
 
 self.addEventListener('install', () => self.skipWaiting());
