@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>はみがき コイン</title>
+<meta name="theme-color" content="#E8F6FF">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+:root{
+  --bg:#E8F6FF; --paper:#fff; --ink:#24304A; --soft:#6E7A92; --line:#CFE3F2;
+  --accent:#2E9BFF; --accent-d:#1C6FC0; --coin:#FFC83D; --coin-d:#D89A00;
+  --ok:#2FC46A; --warn:#FF8A3D; --tooth:#FFFFFF; --gum:#FF9AAE;
+  --font:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-weight:500;
+  -webkit-user-select:none;user-select:none;overscroll-behavior:none;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+section{height:100%;display:flex;flex-direction:column}
+
+/* ---------- home ---------- */
+#home{overflow-y:auto;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));gap:16px;align-items:center}
+#home h1{margin:8px 0 0;font-size:clamp(28px,8vw,44px);font-weight:800;letter-spacing:.06em;text-align:center}
+.bank{display:flex;align-items:center;gap:10px;font-size:clamp(22px,6vw,32px);font-weight:800;
+  background:var(--paper);border:3px solid var(--line);border-radius:999px;padding:8px 22px}
+.coin{display:inline-grid;place-items:center;width:1.25em;height:1.25em;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#FFE9A0,var(--coin) 55%,var(--coin-d));
+  box-shadow:inset 0 -2px 0 rgba(0,0,0,.15);color:#8A5A00;font-size:.8em;font-weight:800}
+.coin::before{content:"★"}
+.big{padding:22px 40px;border-radius:28px;background:var(--accent);color:#fff;font-weight:800;
+  font-size:clamp(26px,7vw,38px);box-shadow:0 7px 0 var(--accent-d)}
+.big:active{transform:translateY(4px);box-shadow:0 3px 0 var(--accent-d)}
+.next{width:min(100%,520px);text-align:center;font-size:clamp(15px,4vw,19px)}
+.bar{height:14px;border-radius:999px;background:var(--paper);border:3px solid var(--line);overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;background:var(--coin);border-radius:999px;transition:width .4s}
+.cards{width:min(100%,520px);display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.card{aspect-ratio:3/4;border-radius:14px;background:var(--paper);border:3px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px}
+.card b{font-size:clamp(28px,9vw,44px);line-height:1.1}
+.card small{font-size:clamp(9px,2.5vw,12px);text-align:center;line-height:1.2}
+.card.locked{background:#EEF3F7;color:#B5C0CC}
+.card.locked b{filter:grayscale(1) opacity(.25)}
+details.settings{width:min(100%,520px);background:var(--paper);border:3px solid var(--line);border-radius:16px;padding:10px 14px;font-size:15px}
+details.settings summary{font-weight:800;cursor:pointer}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px dashed var(--line)}
+.row:first-of-type{border-top:0}
+.row select,.row input[type=number]{font:inherit;padding:4px 8px;border-radius:8px;border:2px solid var(--line)}
+.row input[type=range]{flex:1;max-width:180px}
+.note{color:var(--soft);font-size:13px;line-height:1.6;margin:8px 0 0}
+.linkbtn{color:var(--accent);text-decoration:underline;font-size:14px}
+
+/* ---------- play ---------- */
+#play{padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom));gap:8px}
+.top{display:flex;align-items:center;gap:10px}
+#instr{flex:1;font-size:clamp(26px,7.5vw,42px);font-weight:800;line-height:1.15;letter-spacing:.04em}
+#instr small{display:block;font-size:.45em;color:var(--soft);font-weight:500}
+.ring{width:clamp(64px,18vw,90px);aspect-ratio:1;position:relative;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:clamp(24px,7vw,36px)}
+.stage{flex:1;min-height:0;position:relative;border-radius:22px;overflow:hidden;background:#1A2233;border:4px solid var(--paper);
+  box-shadow:0 0 0 0 var(--ok);transition:box-shadow .2s}
+.stage.good{box-shadow:0 0 0 6px var(--ok)}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#status{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);white-space:nowrap;
+  padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.92);font-weight:800;font-size:clamp(18px,5vw,26px)}
+#status.ok{background:var(--ok);color:#fff}
+#status.warn{background:var(--warn);color:#fff}
+#debug{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.55);color:#fff;font:12px/1.45 ui-monospace,monospace;padding:6px 8px;border-radius:8px;white-space:pre}
+#pops{position:absolute;inset:0;pointer-events:none}
+.pop{position:absolute;left:50%;top:40%;font-size:44px;animation:pop 1s ease-out forwards}
+@keyframes pop{0%{transform:translate(-50%,0) scale(.6);opacity:0}20%{transform:translate(-50%,-10px) scale(1.2);opacity:1}100%{transform:translate(-50%,-120px) scale(1);opacity:0}}
+#banner{position:absolute;inset:0;display:grid;place-items:center;background:rgba(26,34,51,.55);color:#fff;
+  font-weight:800;font-size:clamp(30px,9vw,56px);text-align:center;line-height:1.3}
+.bottom{display:flex;align-items:center;gap:12px}
+.mouth{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--gum);border-radius:999px 999px 999px 999px/60% 60% 60% 60%;padding:10px 18px;max-width:340px}
+.q{display:flex;justify-content:center;gap:3px;padding:6px 4px;border-radius:12px;position:relative;transition:background .2s}
+.q i{width:15%;max-width:22px;aspect-ratio:3/4;background:var(--tooth);border-radius:4px 4px 9px 9px}
+.q.lower i{border-radius:9px 9px 4px 4px}
+.q.now{background:var(--coin);animation:blink 1s ease-in-out infinite}
+.q.done::after{content:"✔";position:absolute;inset:0;display:grid;place-items:center;color:var(--ok);font-weight:800;font-size:22px;text-shadow:0 0 3px #fff,0 0 3px #fff}
+@keyframes blink{50%{background:#FFE48A}}
+.mouthwrap{flex:1;display:flex;flex-direction:column;align-items:center}
+.mouthwrap .lr{display:flex;justify-content:space-between;width:100%;max-width:340px;font-size:13px;color:var(--soft);font-weight:800;padding:0 10px}
+.score{font-size:clamp(28px,8vw,40px);font-weight:800;display:flex;align-items:center;gap:6px}
+.score.bump{animation:bump .3s}
+@keyframes bump{50%{transform:scale(1.25)}}
+#quit{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:50%;
+  background:rgba(255,255,255,.85);font-size:20px;font-weight:800;z-index:5}
+
+/* ---------- result ---------- */
+#result{align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;overflow-y:auto}
+#result h2{margin:0;font-size:clamp(30px,9vw,48px)}
+.got{font-size:clamp(40px,12vw,64px);font-weight:800;display:flex;align-items:center;gap:10px}
+.got small{font-size:.5em}
+.stars{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:18px;font-weight:800}
+.stars div{background:var(--paper);border:3px solid var(--line);border-radius:14px;padding:8px 14px}
+.newcard{background:var(--paper);border:4px solid var(--coin);border-radius:22px;padding:16px 28px;animation:bump .6s 2}
+.newcard b{display:block;font-size:80px;line-height:1.1}
+
+/* ---------- loading ---------- */
+#loading{position:fixed;inset:0;background:rgba(232,246,255,.95);display:grid;place-items:center;text-align:center;z-index:10;font-size:20px;font-weight:800;padding:24px}
+#loading p{font-size:14px;color:var(--soft);font-weight:500}
+.spin{width:56px;height:56px;margin:0 auto 14px;border-radius:50%;border:6px solid var(--line);border-top-color:var(--accent);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<section id="home">
+  <h1>🪥 はみがき コイン</h1>
+  <div class="bank"><span class="coin"></span><span id="bankCoins">0</span> まい</div>
+  <button class="big" id="startBtn">はみがき スタート！</button>
+  <div class="next" id="nextText"></div>
+  <div class="cards" id="cards"></div>
+
+  <details class="settings">
+    <summary>⚙️ おとなよう せってい</summary>
+    <div class="row"><label for="sMode">はんてい</label>
+      <select id="sMode"><option value="normal">ふつう(左右もチェック)</option><option value="easy">かんたん(うごいていればOK)</option></select></div>
+    <div class="row"><label for="sHand">きき手</label>
+      <select id="sHand"><option value="right">みぎ</option><option value="left">ひだり</option></select></div>
+    <div class="row"><label for="sSec">1か所の びょう数</label><input id="sSec" type="number" min="5" max="60" step="1"></div>
+    <div class="row"><label for="sRounds">くりかえし(周)</label><input id="sRounds" type="number" min="1" max="3" step="1"></div>
+    <div class="row"><label for="sSplit">左右の境目 <span id="sSplitVal"></span></label><input id="sSplit" type="range" min="-0.6" max="0.6" step="0.05"></div>
+    <div class="row"><label for="sVoice">こえで あんない</label><input id="sVoice" type="checkbox"></div>
+    <div class="row"><label for="sDebug">調整用の数値を表示</label><input id="sDebug" type="checkbox"></div>
+    <div class="row"><button class="linkbtn" id="simBtn">カメラなしで画面だけ試す</button><button class="linkbtn" id="resetBtn">コインを0にもどす</button></div>
+    <p class="note">
+      カメラ映像はこの端末の中だけで処理され、どこにも送信・保存されません。<br>
+      「左右の境目」: 調整用の数値の offset が、みぎを磨いているときより小さく、ひだりを磨いているときより大きくなる値にしてください。<br>
+      上下の歯の区別は試作版では判定していません(指示のみ)。
+    </p>
+  </details>
+</section>
+
+<section id="play" hidden>
+  <div class="top">
+    <div id="instr"></div>
+    <div class="ring">
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="#fff" stroke="#CFE3F2" stroke-width="12"/>
+        <circle id="ringFg" cx="50" cy="50" r="42" fill="none" stroke="#2E9BFF" stroke-width="12" stroke-linecap="round" stroke-dasharray="263.9" stroke-dashoffset="0"/></svg>
+      <span id="secLeft"></span>
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <video id="video" playsinline muted></video>
+    <button id="quit" aria-label="やめる">✕</button>
+    <canvas id="overlay"></canvas>
+    <div id="pops"></div>
+    <div id="status"></div>
+    <div id="debug" hidden></div>
+    <div id="banner" hidden></div>
+  </div>
+  <div class="bottom">
+    <div class="mouthwrap">
+      <div class="mouth">
+        <div class="q upper" data-area="ul"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="q upper" data-area="ur"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="q lower" data-area="ll"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="q lower" data-area="lr"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="lr"><span>← ひだり</span><span>みぎ →</span></div>
+    </div>
+    <div class="score" id="score"><span class="coin"></span><span id="scoreNum">0</span></div>
+  </div>
+</section>
+
+<section id="result" hidden>
+  <h2 id="resultTitle">よく できました！</h2>
+  <div class="got"><span class="coin"></span><span id="gotNum">0</span><small>まい GET！</small></div>
+  <div class="stars" id="stars"></div>
+  <div id="newCards"></div>
+  <button class="big" id="homeBtn">おしまい</button>
+</section>
+
+<div id="loading" hidden><div><div class="spin"></div><div id="loadingText">じゅんび ちゅう…</div><p id="loadingSub"></p></div></div>
+
+<script type="module" src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
