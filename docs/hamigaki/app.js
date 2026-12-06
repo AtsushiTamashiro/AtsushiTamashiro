@@ -263,6 +263,8 @@ function drawOverlay(an) {
 let game = null, raf = 0, wakeLock = null;
 
 function show(id) {
+  document.body.classList.toggle('at-home', id === 'home');
+  document.body.classList.toggle('at-result', id === 'result');
   for (const s of ['home', 'play', 'result']) $(s).hidden = s !== id;
 }
 function loading(text, sub = '') {
@@ -328,12 +330,12 @@ function endArea() {
   const a = game.order[game.idx];
   const ratio = game.good / (settings.sec * 1000);
   const star = ratio >= 0.7 ? 3 : ratio >= 0.4 ? 2 : ratio > 0.1 ? 1 : 0;
-  if (star === 3) addCoins(PERFECT_BONUS, '🌈'); // パーフェクトボーナス
+  if (star === 3) addCoins(PERFECT_BONUS, '🌟'); // パーフェクトボーナス
   game.results.push({ label: a.label, star });
   document.querySelector(`.q[data-area="${a.key}"]`)?.classList.add('done');
 }
 
-const POPS = ['🪙', '✨', '💖', '⭐', '🪙', '🦄'];
+const POPS = ['🪙', '⭐', '🌼', '🍄', '🪙', '🦔', '🐦', '🌲'];
 function addCoins(n, emoji) {
   emoji ??= POPS[Math.floor(Math.random() * POPS.length)];
   game.coins += n;
@@ -400,7 +402,7 @@ function loop(now) {
 }
 
 function setRing(frac, sec) {
-  $('ringFg').style.strokeDashoffset = String(263.9 * (1 - frac));
+  $('ringFg').style.strokeDashoffset = String(232.5 * (1 - frac));
   $('secLeft').textContent = sec;
 }
 
