@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hygge ジャーナル</title>
+<meta name="theme-color" content="#F4F2EC">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* VOICE everyday, calm and airy
+   IDEA a Scandinavian linen notebook: one birch-grey thread running down the page, days hung on it
+   PICTURE the timeline itself: large hanging day numbers, a thin line with soft dots, photos at full card width
+   COLOUR linen #F4F2EC ground, ink #2E3437, sage #7C9A8E leads, clay #D9A68A and fjord #8FA8BD support
+   TYPE Jost light (Futura-like, Nordic) for numbers + Zen Kaku Gothic New for Japanese text
+   LAYOUT laptop: centered 720px column, date column 72px left of the line; phone: same, date 56px */
+:root{color-scheme:light dark;
+--bg:light-dark(#F4F2EC,#1C2023);--paper:light-dark(#FFFFFF,#262B2E);--ink:light-dark(#2E3437,#E9E7E1);
+--soft:light-dark(#6E7579,#A3A9AC);--line:light-dark(#DAD7CE,#3A4044);--sage:light-dark(#7C9A8E,#93B3A6);
+--clay:light-dark(#D9A68A,#D9A68A);--fjord:light-dark(#8FA8BD,#9DB5C9);--sand:light-dark(#E9E4D8,#30363A);
+--danger:light-dark(#B5523F,#E08A78);
+--num:"Jost","Futura","Avenir Next",system-ui,sans-serif;
+--jp:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.75 var(--jp);overflow-x:clip;min-height:100vh}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+img{max-width:100%;display:block}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-left)) 140px max(20px,env(safe-area-inset-right))}
+
+header{padding-top:max(28px,env(safe-area-inset-top));display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:end}
+h1{margin:0;font:300 clamp(34px,7vw,48px)/1.05 var(--num);letter-spacing:-.02em}
+h1 small{display:block;font:500 15px/1.4 var(--jp);letter-spacing:0;color:var(--soft);margin-top:10px}
+.hbtns{display:flex;gap:6px}
+.icon{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--soft)}
+.icon:hover{background:var(--sand);color:var(--ink)}
+.icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+.tools{display:flex;gap:10px;margin:28px 0 8px;align-items:center;flex-wrap:wrap}
+.search{flex:1 1 220px;display:flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:0 16px;height:46px}
+.search svg{width:18px;height:18px;stroke:var(--soft);fill:none;stroke-width:1.8}
+.search input{border:0;outline:0;background:none;width:100%;font-size:16px}
+.stat{font:400 14px var(--num);color:var(--soft);white-space:nowrap}
+.stat b{font-weight:500;color:var(--ink);font-size:18px}
+
+.month{display:flex;align-items:baseline;gap:12px;margin:44px 0 18px;padding-left:96px}
+.month h2{margin:0;font:300 28px/1 var(--num);letter-spacing:-.01em}
+.month span{font:400 14px var(--num);color:var(--soft)}
+
+.tl{position:relative}
+.tl::before{content:"";position:absolute;left:80px;top:0;bottom:0;width:1px;background:var(--line)}
+.entry{display:grid;grid-template-columns:64px minmax(0,1fr);gap:32px;position:relative;margin-bottom:28px}
+.entry::before{content:"";position:absolute;left:75px;top:14px;width:11px;height:11px;border-radius:50%;background:var(--bg);border:2px solid var(--dot,var(--sage))}
+.date{text-align:right;padding-top:2px}
+.date .d{font:300 40px/1 var(--num);letter-spacing:-.03em}
+.date .w{font:500 13px/1.6 var(--jp);color:var(--soft)}
+.date .t{font:400 13px/1.2 var(--num);color:var(--soft)}
+.entry.same .date{visibility:hidden}
+
+.card{background:var(--paper);border-radius:18px;overflow:hidden;box-shadow:0 1px 0 var(--line),0 8px 24px -18px rgba(40,50,55,.35);cursor:pointer;transition:transform .2s}
+.card:hover{transform:translateY(-2px)}
+.photos{display:grid;gap:3px}
+.photos.n1{grid-template-columns:1fr}
+.photos.n2{grid-template-columns:1fr 1fr}
+.photos.n3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}
+.photos.n3 .ph:first-child{grid-row:1/3}
+.photos.n4{grid-template-columns:1fr 1fr}
+.ph{position:relative;background:var(--sand);aspect-ratio:4/3;overflow:hidden}
+.photos.n1 .ph{aspect-ratio:3/2}
+.photos.n3 .ph{aspect-ratio:auto;min-height:110px}
+.photos.n3 .ph:first-child{aspect-ratio:4/3.4}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph .more{position:absolute;inset:0;display:grid;place-items:center;background:rgba(28,32,35,.45);color:#fff;font:300 28px var(--num)}
+.body{padding:18px 22px 20px}
+.body h3{margin:0 0 6px;font:700 18px/1.5 var(--jp)}
+.body p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.body p.clamp{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tag{font-size:13px;padding:2px 12px;border-radius:999px;background:var(--sand);color:var(--soft)}
+.mood{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--soft)}
+.mood i{width:10px;height:10px;border-radius:50%;background:var(--dot)}
+mark{background:color-mix(in srgb,var(--clay) 45%,transparent);color:inherit;border-radius:3px}
+
+.empty{text-align:center;padding:70px 20px;color:var(--soft)}
+.empty svg{width:150px;margin:0 auto 18px;display:block}
+.note{font-size:13px;color:var(--soft);margin:12px 0 0 96px}
+.note button{color:var(--sage);text-decoration:underline;font-size:13px;padding:0}
+
+.fab{position:fixed;right:max(22px,calc(50vw - 360px));bottom:max(24px,env(safe-area-inset-bottom));height:58px;padding:0 26px 0 20px;border-radius:999px;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:10px;font-weight:500;box-shadow:0 14px 30px -12px rgba(30,35,40,.55);z-index:5}
+.fab svg{width:22px;height:22px;stroke:currentColor;stroke-width:2;fill:none}
+.fab:active{transform:scale(.97)}
+
+/* sheet */
+.veil{position:fixed;inset:0;background:rgba(28,32,35,.42);z-index:10;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:94svh;overflow:auto;border-radius:24px 24px 0 0;padding:10px 22px max(22px,env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.8,.2,1)}
+@media(min-width:700px){.veil{align-items:center}.sheet{border-radius:24px;max-height:90svh}}
+.grab{width:42px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 12px}
+.sheet h2{margin:4px 0 18px;font:300 28px/1.1 var(--num);display:flex;justify-content:space-between;align-items:center}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label.f{display:block;margin-bottom:14px}
+label.f span{display:block;font-size:13px;color:var(--soft);margin-bottom:4px}
+.in{width:100%;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:16px;outline:0}
+.in:focus{border-color:var(--sage)}
+textarea.in{min-height:150px;resize:vertical;line-height:1.75}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-bottom:16px}
+.pick .ph{aspect-ratio:1;border-radius:12px}
+.pick .x{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;background:rgba(28,32,35,.6);color:#fff;font-size:16px;line-height:28px;text-align:center}
+.add{aspect-ratio:1;border:1.5px dashed var(--line);border-radius:12px;display:grid;place-items:center;color:var(--soft);font-size:13px;text-align:center;line-height:1.4}
+.add:hover{border-color:var(--sage);color:var(--sage)}
+.moods{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.moods button{display:flex;align-items:center;gap:7px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);font-size:14px;min-height:40px}
+.moods button i{width:12px;height:12px;border-radius:50%;background:var(--dot)}
+.moods button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.actions{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:8px}
+.btn{height:48px;padding:0 24px;border-radius:999px;font-weight:500}
+.btn.main{background:var(--ink);color:var(--bg)}
+.btn.ghost{color:var(--soft)}
+.btn.del{color:var(--danger);padding:0 8px}
+.menu button{display:block;width:100%;text-align:left;padding:14px 4px;border-bottom:1px solid var(--line);font-size:16px}
+.menu p{font-size:13px;color:var(--soft)}
+
+/* viewer */
+.view{position:fixed;inset:0;z-index:20;background:rgba(18,20,22,.94);display:flex;align-items:center;justify-content:center;animation:fade .2s}
+.view img{max-width:94vw;max-height:84svh;object-fit:contain;border-radius:6px}
+.view .icon{position:absolute;color:#fff}
+.view .icon:hover{background:rgba(255,255,255,.12)}
+.view .cnt{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));color:#ccc;font:400 14px var(--num)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 20px;border-radius:999px;font-size:14px;z-index:30;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+@media(max-width:600px){
+.tl::before{left:62px}
+.entry{grid-template-columns:48px minmax(0,1fr);gap:28px}
+.entry::before{left:57px}
+.date .d{font-size:32px}
+.month,.note{padding-left:0;margin-left:76px}
+.body{padding:16px 18px 18px}
+.fab span{display:none}.fab{padding:0;width:58px;justify-content:center}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Hygge<small>写真と言葉で綴る、毎日のタイムライン</small></h1>
+    <div class="hbtns">
+      <button class="icon" id="menuBtn" aria-label="メニュー"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+    </div>
+  </header>
+  <div class="tools">
+    <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="q" type="search" placeholder="ことば・タグで探す" autocomplete="off"></label>
+    <div class="stat" id="stat"></div>
+  </div>
+  <div id="note"></div>
+  <main id="list"></main>
+</div>
+<button class="fab" id="newBtn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>きょうを書く</span></button>
+
+<template id="emptyTpl">
+  <div class="empty">
+    <svg viewBox="0 0 160 110"><rect x="78" y="0" width="2" height="110" fill="var(--line)"/><circle cx="79" cy="30" r="9" fill="var(--sage)"/><circle cx="79" cy="70" r="9" fill="var(--clay)"/><rect x="98" y="20" width="52" height="8" rx="4" fill="var(--line)"/><rect x="98" y="34" width="34" height="8" rx="4" fill="var(--line)"/><rect x="98" y="62" width="44" height="8" rx="4" fill="var(--line)"/></svg>
+    <p>まだ記録がありません。<br>右下のボタンから、最初の一日を残しましょう。</p>
+  </div>
+</template>
+
+<script>
+{
+const MOODS=[
+  {id:'calm',name:'おだやか',c:'#7C9A8E'},
+  {id:'happy',name:'うれしい',c:'#E0B654'},
+  {id:'warm',name:'あたたかい',c:'#D9A68A'},
+  {id:'blue',name:'しずか',c:'#8FA8BD'},
+  {id:'tired',name:'つかれた',c:'#A59AB0'}];
+const WD=['日','月','火','水','木','金','土'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const nowT=()=>{const d=new Date();return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const parseD=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2200)}
+
+/* ---------- IndexedDB ---------- */
+let db;
+const open=()=>new Promise((res,rej)=>{const r=indexedDB.open('hygge-journal',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('entries',{keyPath:'id'});
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const tx=(mode,fn)=>new Promise((res,rej)=>{const t=db.transaction('entries',mode);const s=t.objectStore('entries');const out=fn(s);t.oncomplete=()=>res(out&&out.result);t.onerror=()=>rej(t.error)});
+const all=()=>tx('readonly',s=>s.getAll());
+const put=e=>tx('readwrite',s=>s.put(e));
+const del=id=>tx('readwrite',s=>s.delete(id));
+
+/* ---------- images ---------- */
+async function shrink(file,max=1600){
+  const bmp=await createImageBitmap(file,{imageOrientation:'from-image'}).catch(()=>null);
+  if(!bmp)return file;
+  const k=Math.min(1,max/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  return new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.86));
+}
+let urls=[];
+const url=b=>{const u=URL.createObjectURL(b);urls.push(u);return u};
+const freeUrls=()=>{urls.forEach(URL.revokeObjectURL);urls=[]};
+
+/* ---------- sample scenes (shown once, marked as sample) ---------- */
+const svgBlob=s=>new Blob([s],{type:'image/svg+xml'});
+const forest=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><defs><linearGradient id="s" x2="0" y2="1"><stop offset="0" stop-color="#DCE5E6"/><stop offset="1" stop-color="#F3EEE4"/></linearGradient></defs><rect width="600" height="400" fill="url(#s)"/><circle cx="430" cy="120" r="46" fill="#F2D9B8"/>${[...Array(14)].map((_,i)=>{const x=i*46-10,h=150+((i*53)%90);return `<path d="M${x} 330 L${x+28} ${330-h} L${x+56} 330Z" fill="${i%2?'#9DB3A8':'#B9C8BE'}"/>`}).join('')}${[...Array(9)].map((_,i)=>{const x=i*72+8,h=200+((i*37)%70);return `<path d="M${x} 360 L${x+36} ${360-h} L${x+72} 360Z" fill="${i%2?'#5E7D70':'#6F8E80'}"/>`}).join('')}<rect y="350" width="600" height="50" fill="#E8E1D2"/><rect x="250" y="330" width="6" height="40" fill="#F7F5F0"/><rect x="252" y="340" width="3" height="3" fill="#2E3437"/><rect x="252" y="352" width="3" height="3" fill="#2E3437"/></svg>`;
+const coffee=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><rect width="600" height="400" fill="#E9E4D8"/><rect y="270" width="600" height="130" fill="#C9A887"/><rect y="270" width="600" height="6" fill="#B8957A"/><ellipse cx="300" cy="300" rx="120" ry="22" fill="#F7F5F0"/><path d="M220 170h160v80a50 50 0 0 1-50 50h-60a50 50 0 0 1-50-50z" fill="#F7F5F0"/><path d="M380 195a30 30 0 0 1 0 60" fill="none" stroke="#F7F5F0" stroke-width="14"/><ellipse cx="300" cy="172" rx="80" ry="12" fill="#6B4A36"/><path d="M270 140q12-20 0-40M305 140q12-20 0-40M340 140q12-20 0-40" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/><circle cx="110" cy="320" r="34" fill="#D9A68A"/><circle cx="480" cy="318" r="26" fill="#7C9A8E"/></svg>`;
+const sea=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><defs><linearGradient id="k" x2="0" y2="1"><stop offset="0" stop-color="#C9D8E4"/><stop offset="1" stop-color="#F1E7DA"/></linearGradient></defs><rect width="600" height="400" fill="url(#k)"/><circle cx="170" cy="190" r="40" fill="#F4D7B9"/><rect y="215" width="600" height="185" fill="#8FA8BD"/><rect y="215" width="600" height="20" fill="#A9BED0"/>${[...Array(8)].map((_,i)=>`<rect x="${120+i*9}" y="${240+i*12}" width="${100-i*8}" height="3" rx="2" fill="#F4D7B9" opacity=".7"/>`).join('')}<path d="M0 330q150-40 300 0t300 0V400H0z" fill="#E8DCC8"/><path d="M420 300l10-70 34 66z" fill="#F7F5F0"/><rect x="408" y="300" width="70" height="8" rx="4" fill="#2E3437"/></svg>`;
+async function seed(){
+  const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return `${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())}`};
+  const list=[
+    {date:d(0),time:'07:40',title:'朝のコーヒー',text:'少し早起きして、窓辺で一杯。\n湯気の向こうの空がゆっくり明るくなっていく時間が好き。',mood:'calm',tags:['朝','おうち'],photos:[svgBlob(coffee)]},
+    {date:d(2),time:'15:10',title:'森の散歩道',text:'落ち葉の匂い。どんぐりを三つ拾った。\n帰り道、空気が冷たくて頬がつめたかった。',mood:'warm',tags:['散歩','秋'],photos:[svgBlob(forest),svgBlob(sea)]},
+    {date:d(9),time:'17:30',title:'海辺の夕方',text:'風が強かったけど、光がきれいだった。',mood:'blue',tags:['海'],photos:[svgBlob(sea)]},
+    {date:d(9),time:'21:05',title:'',text:'今日の小さな良かったこと:\n・あたたかいスープ\n・好きな本の続きを読めた',mood:'happy',tags:['ひとこと'],photos:[]}];
+  for(const e of list)await put({id:uid(),created:Date.now(),sample:true,...e});
+  localStorage.setItem('hygge-seeded','1');
+}
+
+/* ---------- render ---------- */
+let entries=[];
+async function load(){entries=(await all()).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));render()}
+function hl(text,q){const t=esc(text);if(!q)return t;const r=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');return t.replace(r,m=>`<mark>${m}</mark>`)}
+function render(){
+  freeUrls();
+  const q=$('#q').value.trim();
+  const ql=q.toLowerCase();
+  const shown=q?entries.filter(e=>[e.title,e.text,...(e.tags||[])].join(' ').toLowerCase().includes(ql)):entries;
+  const days=new Set(entries.map(e=>e.date)).size;
+  const pics=entries.reduce((n,e)=>n+e.photos.length,0);
+  $('#stat').innerHTML=`<b>${entries.length}</b> 件 · <b>${days}</b> 日 · <b>${pics}</b> 枚`;
+  $('#note').innerHTML=entries.some(e=>e.sample)?`<p class="note">いま表示しているのはサンプルです。 <button id="clearSample">サンプルを消す</button></p>`:'';
+  if(!shown.length){$('#list').innerHTML=q?`<div class="empty"><p>「${esc(q)}」に合う記録は見つかりませんでした。</p></div>`:$('#emptyTpl').innerHTML;return}
+  let html='',month='',prev='';
+  for(const e of shown){
+    const dt=parseD(e.date),m=`${dt.getFullYear()}-${dt.getMonth()}`;
+    if(m!==month){month=m;prev='';const cnt=shown.filter(x=>x.date.slice(0,7)===e.date.slice(0,7)).length;
+      html+=`<div class="month"><h2>${dt.getFullYear()}.${pad(dt.getMonth()+1)}</h2><span>${cnt} entries</span></div>`}
+    const mood=MOODS.find(x=>x.id===e.mood);
+    const n=e.photos.length,vis=e.photos.slice(0,n>4?4:n);
+    const ph=n?`<div class="photos n${Math.min(n,4)}">${vis.map((p,i)=>`<div class="ph" data-ph="${i}"><img loading="lazy" alt="" src="${url(p)}">${i===3&&n>4?`<div class="more">+${n-4}</div>`:''}</div>`).join('')}</div>`:'';
+    html+=`<article class="entry ${prev===e.date?'same':''}" style="--dot:${mood?mood.c:'var(--sage)'}">
+      <div class="date"><div class="d">${dt.getDate()}</div><div class="w">${WD[dt.getDay()]}曜日</div><div class="t">${esc(e.time)}</div></div>
+      <div class="card" data-id="${esc(e.id)}" tabindex="0">${ph}
+        ${(e.title||e.text||mood||e.tags.length)?`<div class="body">${e.title?`<h3>${hl(e.title,q)}</h3>`:''}${e.text?`<p class="clamp">${hl(e.text,q)}</p>`:''}
+        <div class="meta">${mood?`<span class="mood" style="--dot:${mood.c}"><i></i>${mood.name}</span>`:''}${(e.tags||[]).map(t=>`<span class="tag">#${hl(t,q)}</span>`).join('')}</div></div>`:''}
+      </div></article>`;
+    prev=e.date;
+  }
+  $('#list').innerHTML=`<div class="tl">${html}</div>`;
+}
+
+/* ---------- composer ---------- */
+let draft=null;
+function sheet(inner){const v=document.createElement('div');v.className='veil';v.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${inner}</div>`;
+  v.addEventListener('click',e=>{if(e.target===v)v.remove()});document.body.append(v);return v}
+function compose(e){
+  draft=e?{...e,photos:[...e.photos],tags:[...(e.tags||[])]}:{id:uid(),created:Date.now(),date:today(),time:nowT(),title:'',text:'',mood:'',tags:[],photos:[]};
+  const v=sheet(`<h2>${e?'記録をなおす':'きょうを書く'}<button class="icon" data-close aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
+    <div class="row"><label class="f"><span>日付</span><input class="in" id="fDate" type="date" required></label><label class="f"><span>時刻</span><input class="in" id="fTime" type="time"></label></div>
+    <div class="pick" id="pick"></div><input id="fFile" type="file" accept="image/*" multiple hidden>
+    <label class="f"><span>タイトル(なくてもOK)</span><input class="in" id="fTitle" maxlength="60" placeholder="例:森の散歩道"></label>
+    <label class="f"><span>きょうのこと</span><textarea class="in" id="fText" placeholder="感じたこと、見たもの、小さな良かったこと…"></textarea></label>
+    <span style="font-size:13px;color:var(--soft)">きもち</span>
+    <div class="moods" id="moods">${MOODS.map(m=>`<button type="button" data-m="${m.id}" style="--dot:${m.c}" aria-pressed="false"><i></i>${m.name}</button>`).join('')}</div>
+    <label class="f"><span>タグ(スペース区切り)</span><input class="in" id="fTags" placeholder="散歩 家族 本"></label>
+    <div class="actions">${e?'<button class="btn del" id="fDel">削除</button>':'<span></span>'}<div><button class="btn ghost" data-close>やめる</button><button class="btn main" id="fSave">保存する</button></div></div>`);
+  v.querySelector('#fDate').value=draft.date;v.querySelector('#fTime').value=draft.time;
+  v.querySelector('#fTitle').value=draft.title;v.querySelector('#fText').value=draft.text;v.querySelector('#fTags').value=draft.tags.join(' ');
+  const pickUrls=[];
+  const drawPick=()=>{pickUrls.splice(0).forEach(URL.revokeObjectURL);
+    v.querySelector('#pick').innerHTML=draft.photos.map((p,i)=>{const u=URL.createObjectURL(p);pickUrls.push(u);return `<div class="ph"><img src="${u}" alt=""><button class="x" data-rm="${i}" aria-label="写真を外す">×</button></div>`}).join('')+`<button class="add" id="addPh" type="button">＋<br>写真</button>`};
+  const drawMood=()=>v.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===draft.mood));
+  drawPick();drawMood();
+  v.addEventListener('click',async ev=>{
+    const t=ev.target.closest('button');if(!t)return;
+    if(t.hasAttribute('data-close')){v.remove();return}
+    if(t.id==='addPh')v.querySelector('#fFile').click();
+    if(t.dataset.rm){draft.photos.splice(+t.dataset.rm,1);drawPick()}
+    if(t.dataset.m){draft.mood=draft.mood===t.dataset.m?'':t.dataset.m;drawMood()}
+    if(t.id==='fDel'&&confirm('この記録を削除しますか?')){await del(draft.id);v.remove();toast('削除しました');load()}
+    if(t.id==='fSave'){
+      draft.date=v.querySelector('#fDate').value||today();draft.time=v.querySelector('#fTime').value||'00:00';
+      draft.title=v.querySelector('#fTitle').value.trim();draft.text=v.querySelector('#fText').value.trim();
+      draft.tags=v.querySelector('#fTags').value.split(/[\s,、]+/).map(s=>s.replace(/^#/,'')).filter(Boolean);
+      if(!draft.text&&!draft.title&&!draft.photos.length){toast('写真かことばを入れてください');return}
+      delete draft.sample;draft.updated=Date.now();
+      await put(draft);v.remove();toast('保存しました');load();
+    }
+  });
+  v.querySelector('#fFile').addEventListener('change',async ev=>{
+    const files=[...ev.target.files];ev.target.value='';
+    for(const f of files)draft.photos.push(await shrink(f));drawPick()});
+}
+
+/* ---------- photo viewer ---------- */
+function viewer(e,i){
+  const v=document.createElement('div');v.className='view';
+  v.innerHTML=`<img alt=""><button class="icon" style="top:14px;right:14px" data-a="x" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <button class="icon" style="left:8px" data-a="p" aria-label="前へ"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button class="icon" style="right:8px" data-a="n" aria-label="次へ"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button><div class="cnt"></div>`;
+  let u;const show=()=>{if(u)URL.revokeObjectURL(u);u=URL.createObjectURL(e.photos[i]);v.querySelector('img').src=u;v.querySelector('.cnt').textContent=`${i+1} / ${e.photos.length}`;
+    v.querySelectorAll('[data-a=p],[data-a=n]').forEach(b=>b.hidden=e.photos.length<2)};
+  const close=()=>{URL.revokeObjectURL(u);v.remove();document.removeEventListener('keydown',key)};
+  const key=k=>{if(k.key==='Escape')close();if(k.key==='ArrowRight'){i=(i+1)%e.photos.length;show()}if(k.key==='ArrowLeft'){i=(i-1+e.photos.length)%e.photos.length;show()}};
+  v.addEventListener('click',ev=>{const a=ev.target.closest('[data-a]')?.dataset.a;
+    if(a==='n'){i=(i+1)%e.photos.length;show()}else if(a==='p'){i=(i-1+e.photos.length)%e.photos.length;show()}else if(a==='x'||ev.target===v)close()});
+  let sx=null;v.addEventListener('touchstart',t=>sx=t.touches[0].clientX,{passive:true});
+  v.addEventListener('touchend',t=>{if(sx==null)return;const dx=t.changedTouches[0].clientX-sx;if(Math.abs(dx)>50)key({key:dx<0?'ArrowRight':'ArrowLeft'});sx=null});
+  document.addEventListener('keydown',key);document.body.append(v);show();
+}
+
+/* ---------- backup ---------- */
+const b2d=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+async function exportAll(){
+  const data=[];for(const e of entries)data.push({...e,photos:await Promise.all(e.photos.map(b2d))});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'hygge-journal',v:1,entries:data})],{type:'application/json'}));
+  a.download=`journal-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+async function importAll(file){
+  try{const j=JSON.parse(await file.text());let n=0;
+    for(const e of j.entries||[]){e.photos=await Promise.all((e.photos||[]).map(d=>fetch(d).then(r=>r.blob())));e.tags=e.tags||[];await put(e);n++}
+    toast(`${n} 件を読み込みました`);load()}catch(err){toast('読み込めないファイルです')}
+}
+function menu(){
+  const v=sheet(`<h2>メニュー<button class="icon" data-close aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
+  <div class="menu"><button id="mExp">バックアップを保存(JSON)</button><button id="mImp">バックアップから復元</button><input type="file" id="mFile" accept="application/json" hidden></div>
+  <p class="menu" style="margin-top:16px"><span style="font-size:13px;color:var(--soft)">記録と写真はこの端末のブラウザ内だけに保存され、どこにも送信されません。機種変更やブラウザのデータ削除の前にバックアップを保存してください。</span></p>`);
+  v.addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;
+    if(t.hasAttribute('data-close'))v.remove();if(t.id==='mExp'){exportAll();v.remove()}if(t.id==='mImp')v.querySelector('#mFile').click()});
+  v.querySelector('#mFile').addEventListener('change',ev=>{const f=ev.target.files[0];if(f){importAll(f);v.remove()}});
+}
+
+/* ---------- wiring ---------- */
+$('#newBtn').onclick=()=>compose();
+$('#menuBtn').onclick=menu;
+$('#q').addEventListener('input',render);
+$('#note').addEventListener('click',async ev=>{if(ev.target.id==='clearSample'){for(const e of entries.filter(x=>x.sample))await del(e.id);load()}});
+$('#list').addEventListener('click',ev=>{
+  const card=ev.target.closest('.card');if(!card)return;const e=entries.find(x=>x.id===card.dataset.id);
+  const ph=ev.target.closest('[data-ph]');if(ph)viewer(e,+ph.dataset.ph);else compose(e)});
+$('#list').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.classList.contains('card'))compose(entries.find(x=>x.id===ev.target.dataset.id))});
+
+(async()=>{
+  try{db=await open();if(!localStorage.getItem('hygge-seeded'))await seed();await load()}
+  catch(err){$('#list').innerHTML='<div class="empty"><p>このブラウザでは保存領域を開けませんでした。プライベートブラウズを解除してお試しください。</p></div>'}
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+}
+</script>
+</body>
+</html>
