@@ -1,0 +1,4 @@
+{"harness": "2.0", "platform": "android", "name": "東京の天気", "prompt": "天気ウィジェット",
+"look": {"level": 3, "style": "Sky symbol", "move": "symbol", "idea": "How warm it is now and if it rains", "hero": "The temperature now, beside a large flat sky symbol", "archetype": "number", "palette": "light sky, deep blue twin", "type": "default, temperature bold"},
+"hosts": ["api.open-meteo.com", "api.met.no"], "connector": null,
+"updates": [{"kind": "clock", "origin": "inferred", "every": 60}, {"kind": "poll", "origin": "inferred", "minutes": 30}]}
