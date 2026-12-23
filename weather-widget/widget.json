@@ -1,4 +1,34 @@
-{"harness": "2.0", "platform": "android", "name": "東京の天気", "prompt": "天気ウィジェット",
-"look": {"level": 3, "style": "Sky symbol", "move": "symbol", "idea": "How warm it is now and if it rains", "hero": "The temperature now, beside a large flat sky symbol", "archetype": "number", "palette": "light sky, deep blue twin", "type": "default, temperature bold"},
-"hosts": ["api.open-meteo.com", "api.met.no"], "connector": null,
-"updates": [{"kind": "clock", "origin": "inferred", "every": 60}, {"kind": "poll", "origin": "inferred", "minutes": 30}]}
+{
+ "harness": "2.0",
+ "platform": "android",
+ "name": "東京の天気",
+ "prompt": "天気ウィジェット。フォトリアルなミニチュア風",
+ "look": {
+  "level": 3,
+  "style": "Diorama town",
+  "manner": true,
+  "idea": "A tiny town shows the weather now",
+  "hero": "The temperature, beside a photo of a miniature town in the same weather",
+  "archetype": "picture",
+  "palette": "studio backdrop by weather, light by day, deep blue by night",
+  "type": "default, temperature bold"
+ },
+ "hosts": [
+  "api.open-meteo.com",
+  "api.met.no",
+  "raw.githubusercontent.com"
+ ],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 60
+  },
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 30
+  }
+ ]
+}
