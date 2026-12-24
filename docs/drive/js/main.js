@@ -183,7 +183,7 @@ const [ax, bx, az, bz] = D.lim, g = .4; if (x() < ax + g) push(1, 0, ax + g - x(
     if (Q.cube && fr % Q.cube === 0) cubeFace((fr / Q.cube) % 6); if (Q.ref) mirror(); post.render(scene, cam, t, dt);
   }
   function frame(now) {
-    requestAnimationFrame(frame); if (window.__manual) return; const raw = (now - last) / 1000; last = now; if (raw < .1) sdt += (clamp(raw, .004, .05) - sdt) * .15; const dt = sdt; t += dt; sim(dt); camera(dt, t); draw(dt); hud(dt);
+    requestAnimationFrame(frame); if (window.__manual) return; const raw = (now - last) / 1000; last = now; sdt += (clamp(raw, .004, .05) - sdt) * .15; const dt = sdt; t += dt; sim(dt); camera(dt, t); draw(dt); hud(dt);
     // 負荷に応じて解像度を自動調整
     if (raw < .3 && document.visibilityState === 'visible') { acc += raw; cnt++; } if (cnt >= 45) { const ms = acc / cnt * 1000; acc = cnt = 0; $('fps').textContent = Math.round(1000 / ms); hold--; if (hold < 0) { if (ms > 21 && scale > .5) { scale = Math.max(.5, scale * (ms > 32 ? .8 : .9)); hold = 2; resize(); } else if (ms < 12 && scale < 1) { scale = Math.min(1, scale * 1.07); hold = 5; resize(); } } }
   }
