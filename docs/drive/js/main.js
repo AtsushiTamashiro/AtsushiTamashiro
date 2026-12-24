@@ -20,7 +20,7 @@ async function boot(saved) {
   const mobile = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
   const guess = mobile ? 'low' : /Intel.*(U?HD Graphics)/i.test(gpu) ? 'low' : /NVIDIA|GeForce|RTX|Radeon (RX|Pro)|Apple M|Arc/i.test(gpu) ? 'high' : 'mid';
   const pref = store.get('q') || 'auto', q = pref === 'auto' ? guess : pref;
-  const Q = { low: { tex: 512, sky: 512, sh: 2048, shN: 2, ms: 2, ao: false, blur: false, ref: mobile ? 0 : .3, cube: 0, cars: 24, px: 1.1e6 }, mid: { tex: 1024, sky: 1024, sh: 3072, shN: 2, ms: 4, ao: true, blur: true, ref: .42, cube: 3, cars: 42, px: 2.1e6 }, high: { tex: 2048, sky: 1024, sh: 4096, shN: 1, ms: 4, ao: true, blur: true, ref: .6, cube: 1, cars: 60, px: 4.2e6 } }[q];
+  const Q = { low: { tex: 512, sky: 512, sh: 2048, shN: 2, ms: 2, ao: false, blur: false, ref: mobile ? 0 : .3, cube: 0, cars: 24, px: 1.1e6 }, mid: { tex: 1024, sky: 1024, sh: 3072, shN: 2, ms: 4, ao: true, blur: false, ref: .42, cube: 3, cars: 42, px: 2.1e6 }, high: { tex: 2048, sky: 1024, sh: 4096, shN: 1, ms: 4, ao: true, blur: false, ref: .6, cube: 1, cars: 60, px: 4.2e6 } }[q];
   $('q').value = pref; $('qn').textContent = { low: '軽量', mid: '標準', high: '高画質' }[q];
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -70,7 +70,7 @@ async function boot(saved) {
   function drive(dt, I) {
     const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw), rx = -fz, rz = fx; let v = S.vx * fx + S.vz * fz, l = S.vx * rx + S.vz * rz; const av = Math.abs(v);
     S.thr = lerp(S.thr, I.gas, 1 - Math.exp(-dt * 7)); S.brk = lerp(S.brk, I.brake, 1 - Math.exp(-dt * 10)); S.hb = I.hand;
-    const max = .56 / (1 + av * av * .0052), tgt = I.steer * max; S.steer += clamp(tgt - S.steer, -dt * (I.steer ? 1.5 : 2.4), dt * (I.steer ? 1.5 : 2.4));
+    const max = .56 / (1 + av * av * .02), tgt = I.steer * max; S.steer += clamp(tgt - S.steer, -dt * (I.steer ? 1 : 1.8), dt * (I.steer ? 1 : 1.8));
     let a = 0; const rev = v < 1 && S.brk > .1 && I.gas < .1; if (rev) { S.gear = -1; if (v > -7) a = -2.6 * S.brk; } else { if (S.gear < 0) S.gear = 1; a = -S.brk * 8.2 * Math.sign(v || 1) * Math.min(1, av); }
     // 無段変速: 回転数は踏み込みで決まり、速度とともに緩やかに上がる。止まるとエンジンも止まる
     const idle = av < .2 && S.thr < .04, er = idle ? 0 : S.thr < .04 && av < 4 ? 850 : 1050 + S.thr * 2700 + av * (18 + 42 * S.thr); S.rpm = lerp(S.rpm, Math.min(er, 5900), 1 - Math.exp(-dt * (idle ? 5 : 3.2)));
@@ -83,7 +83,7 @@ async function boot(saved) {
     hitTest();
     // 車高と傾き (4 輪の接地高さ + 荷重移動)
     const c = Math.cos(S.yaw), s = Math.sin(S.yaw), gy = (lx, lz) => groundY(S.x + lx * c + lz * s, S.z - lx * s + lz * c, S.y); const w = [gy(-TRACK, -AXF), gy(TRACK, -AXF), gy(-TRACK, -AXR), gy(TRACK, -AXR)]; S.w = w.map((h, i) => lerp(S.w?.[i] ?? h, h, 1 - Math.exp(-dt * 26)));
-    S.grade = lerp(S.grade, clamp((w[0] + w[1] - w[2] - w[3]) / 2 / BASE, -.2, .2), 1 - Math.exp(-dt * 5)); const ty = (w[0] + w[1] + w[2] + w[3]) / 4, tp = (w[0] + w[1] - w[2] - w[3]) / 2 / BASE + S.ax * .0082, tr = (w[1] + w[3] - w[0] - w[2]) / 2 / (2 * TRACK) - lat * .0115; const sp = (x, vv, t, k, d) => { const A = (t - x) * k - vv * d; return vv + A * dt; };
+    S.grade = lerp(S.grade, clamp((w[0] + w[1] - w[2] - w[3]) / 2 / BASE, -.2, .2), 1 - Math.exp(-dt * 5)); const ty = (w[0] + w[1] + w[2] + w[3]) / 4, tp = (w[0] + w[1] - w[2] - w[3]) / 2 / BASE + S.ax * .005, tr = (w[1] + w[3] - w[0] - w[2]) / 2 / (2 * TRACK) - lat * .006; const sp = (x, vv, t, k, d) => { const A = (t - x) * k - vv * d; return vv + A * dt; };
     S.vy = sp(S.y, S.vy, ty, 190, 15); S.y += S.vy * dt; S.vp = sp(S.pitch, S.vp, tp, 120, 11); S.pitch += S.vp * dt; S.vr = sp(S.roll, S.vr, tr, 120, 11); S.roll += S.vr * dt;
   }
   let near = []; let nearT = 0;
@@ -91,7 +91,7 @@ async function boot(saved) {
     if (--nearT < 0) { nearT = 8; near = collide.near(S.x, S.z, 8, S.y); }
     const was = S.ok && Math.hypot(S.ok[0] - S.x, S.ok[1] - S.z) < 3 ? S.ok : null;
     const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw);
-    const push = (nx, nz, d, o, soft) => { S.x += nx * d; S.z += nz * d; const vn = S.vx * nx + S.vz * nz; if (vn < 0) { const k = 1.25; S.vx -= vn * nx * k; S.vz -= vn * nz * k; const t = 1 - Math.min(.35, -vn * .02); S.vx *= t; S.vz *= t; S.yaw += clamp((fx * nz - fz * nx) * o * -vn * (soft ? .006 : .010), -.12, .12); S.vp += -vn * .03; S.vr += -vn * .02 * Math.sign(o); if (vn < -1.2) { sound.hit(-vn); shake = Math.min(1, -vn * .06); } } };
+    const push = (nx, nz, d, o, soft) => { S.x += nx * d; S.z += nz * d; const vn = S.vx * nx + S.vz * nz; if (vn < 0) { const k = 1.25; S.vx -= vn * nx * k; S.vz -= vn * nz * k; const t = 1 - Math.min(.35, -vn * .02); S.vx *= t; S.vz *= t; S.yaw += clamp((fx * nz - fz * nx) * o * -vn * (soft ? .006 : .010), -.12, .12); S.vp += -vn * .03; S.vr += -vn * .02 * Math.sign(o); if (vn < -1.2) sound.hit(-vn); } };
     for (const o of [1.17, 0, -1.17]) { const x = () => S.x + fx * o, z = () => S.z + fz * o, r = .78;
       for (const b of near) { let px = b.x, pz = b.z, q = r + (b.r || .1); if (!b.r) { const ex = b.bx - b.ax, ez = b.bz - b.az, k = clamp(((x() - b.ax) * ex + (z() - b.az) * ez) / (ex * ex + ez * ez), 0, 1); px = b.ax + ex * k; pz = b.az + ez * k; } const dx = x() - px, dz = z() - pz, d = Math.hypot(dx, dz); if (d < q && d > 0) push(dx / d, dz / d, q - d, o, b.h < 2); }
       for (const k of traffic.cars) if (Math.abs(k.y - S.y) < 2.5) for (const e of [1.35, 0, -1.35]) { const dx = x() - (k.x - Math.sin(k.yaw) * e), dz = z() - (k.z - Math.cos(k.yaw) * e), d = Math.hypot(dx, dz); if (d < 1.56 && d > 0) { push(dx / d, dz / d, 1.56 - d, o); k.v *= .6; } }
@@ -104,7 +104,7 @@ const [ax, bx, az, bz] = D.lim, g = .4; if (x() < ax + g) push(1, 0, ax + g - x(
   }
 
   // --- 入力 ---
-  const keys = new Set(), touch = { l: 0, r: 0, gas: 0, brake: 0 }; const map = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', Space: 'b', KeyH: 'h' }; let playing = false, view = 0, orbit = { a: 0, e: 0, t: 0 }, zoom = 1, shake = 0;
+  const keys = new Set(), touch = { l: 0, r: 0, gas: 0, brake: 0 }; const map = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', Space: 'b', KeyH: 'h' }; let playing = false, view = 0, orbit = { a: 0, e: 0, t: 0 }, zoom = clamp(+store.get('zoom') || 1, .6, 1.8);
   // 「戻る」: 障害物も車もない、いちばん近い道路の上へ
   const spots = []; for (const [, l] of D.lines) for (let i = 0; i + 1 < l.length; i++) { const [x0, z0] = l[i], [x1, z1] = l[i + 1], L = Math.hypot(x1 - x0, z1 - z0); for (let t = 3; t < L - 2; t += 6) { const x = x0 + (x1 - x0) * t / L, z = z0 + (z1 - z0) * t / L; if (x > D.lim[0] + 12 && x < D.lim[1] - 12 && z > D.lim[2] + 12 && z < D.lim[3] - 12) spots.push([x, z, Math.atan2(-(x1 - x0), -(z1 - z0))]); } }
   const clearAt = ([x, z, a]) => { if (traffic.cars.some((c) => Math.hypot(c.x - x, c.z - z) < 8)) return false; for (const b of collide.near(x, z, 5, groundY(x, z))) for (const o of [-3, -1.5, 0, 1.5, 3]) { const px = x - Math.sin(a) * o, pz = z - Math.cos(a) * o; let qx = b.x, qz = b.z; if (!b.r) { const ex = b.bx - b.ax, ez = b.bz - b.az, k = clamp(((px - b.ax) * ex + (pz - b.az) * ez) / (ex * ex + ez * ez), 0, 1); qx = b.ax + ex * k; qz = b.az + ez * k; } if (Math.hypot(px - qx, pz - qz) < 1.4) return false; } return true; };
@@ -113,7 +113,7 @@ const [ax, bx, az, bz] = D.lim, g = .4; if (x() < ax + g) push(1, 0, ax + g - x(
   addEventListener('keyup', (e) => keys.delete(map[e.code])); addEventListener('blur', () => keys.clear());
   const mute = () => { sound.on = !sound.on; $('mute').textContent = sound.on ? '音 入' : '音 切'; $('mute').setAttribute('aria-pressed', sound.on); };
   let drag = null; $('view').addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; $('view').setPointerCapture(e.pointerId); }); $('view').addEventListener('pointermove', (e) => { if (!drag) return; orbit.a -= (e.clientX - drag[0]) * .005; orbit.e = clamp(orbit.e + (e.clientY - drag[1]) * .004, -.25, 1.1); orbit.t = 2.5; drag = [e.clientX, e.clientY]; }); for (const k of ['pointerup', 'pointercancel']) $('view').addEventListener(k, () => { drag = null; });
-  $('view').addEventListener('wheel', (e) => { e.preventDefault(); zoom = clamp(zoom * Math.exp(e.deltaY * .0008), .6, 1.8); }, { passive: false });
+  $('view').addEventListener('wheel', (e) => { e.preventDefault(); zoom = clamp(zoom * Math.exp(e.deltaY * .0008), .6, 1.8); store.set('zoom', zoom.toFixed(2)); }, { passive: false });
   document.querySelectorAll('[data-k]').forEach((b) => { const k = b.dataset.k; b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); touch[k] = 1; }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => { touch[k] = 0; }); b.addEventListener('contextmenu', (e) => e.preventDefault()); });
   if (mobile) document.body.classList.add('touch');
   document.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => { setTime(b.dataset.t); b.blur(); }));
@@ -128,19 +128,24 @@ const [ax, bx, az, bz] = D.lim, g = .4; if (x() < ax + g) push(1, 0, ax + g - x(
   await step('光を回しています', 84); setTime(time);
 
   // --- カメラ ---
-  const cp = new THREE.Vector3(), ct = new THREE.Vector3(); let cyaw = S.yaw, fov = 50; const VIEWS = [[6.2, 2.1, 1.15], [4.6, 1.35, 1.0], [10, 3.8, 1.1]];
+  // 酔いを避けるため、視野角・距離・見下ろす角度は速さで変えず、揺れも加えない。向きだけを、ゆっくり滑らかに車へ追従させる
+  const FOV = 48, VIEWS = [[10.6, 3.5, 1.5], [6.2, 2.2, 1.2], [15.5, 5.2, 1.6]]; let cyaw = S.yaw, cw_ = 0, cy = S.y, near1 = 1, tun = 0;
   // 車からカメラまでの間に建物の壁があれば、その手前まで寄せる
   const reach = (x, z) => { let k = 1; const dx = x - S.x, dz = z - S.z; for (const b of collide.near((x + S.x) / 2, (z + S.z) / 2, 9, S.y + 1)) { if (b.r || b.h < 2) continue; const ex = b.bx - b.ax, ez = b.bz - b.az, d = dx * ez - dz * ex; if (Math.abs(d) < 1e-6) continue; const t = ((b.ax - S.x) * ez - (b.az - S.z) * ex) / d, u = ((b.ax - S.x) * dz - (b.az - S.z) * dx) / d; if (t > 0 && t < k + .06 && u >= -.02 && u <= 1.02) k = Math.max(.3, t - .06); } return k; };
-  function camera(dt, t) {
-    const v = Math.abs(S.speed); let a, dist, h, ty;
-    if (!playing) { a = S.yaw + 2.45 + Math.sin(t * .07) * .5; dist = 6.6; h = 1.25; ty = .88; cam.fov = cw < chh ? 58 : 38; } else {
-      const back = S.speed < -1.5 ? Math.PI : 0, mv = v > 3 ? Math.atan2(-S.vx, -S.vz) : S.yaw; let goal = S.yaw + clamp(Math.atan2(Math.sin(mv - S.yaw), Math.cos(mv - S.yaw)), -.5, .5) * .5 * (back ? 0 : 1) + back; let d = Math.atan2(Math.sin(goal - cyaw), Math.cos(goal - cyaw)); cyaw += d * (1 - Math.exp(-dt * 4.6));
-      if (!drag) { orbit.t -= dt; if (orbit.t < 0 && v > 1) { const k = 1 - Math.exp(-dt * 3); orbit.a -= orbit.a * k; orbit.e -= orbit.e * k; } }
-      const [D, H, Y] = VIEWS[view]; a = cyaw + orbit.a; dist = (D + v * .022) * zoom; h = H * Math.sqrt(zoom); ty = Y; fov = lerp(fov, 48 + Math.min(16, v * .42), 1 - Math.exp(-dt * 3)); cam.fov = cw < chh ? fov + 14 : fov;
+  function camera(dt) {
+    let a, D = 6.6, H = 1.25, Y = .88, ahead = 0, e = 0;
+    if (snap) { cyaw = S.yaw; cw_ = 0; cy = S.y; }
+    if (!playing) { a = S.yaw + 2.45; cam.fov = cw < chh ? 58 : 38; } else {
+      const w = 2.8, d = Math.atan2(Math.sin(S.yaw - cyaw), Math.cos(S.yaw - cyaw)); cw_ = clamp(cw_ + (d * w * w - cw_ * 2 * w) * dt, -1.1, 1.1); cyaw += cw_ * dt;
+      if (!drag) { orbit.t -= dt; if (orbit.t < 0 && Math.abs(S.speed) > 1) { const k = 1 - Math.exp(-dt * 1.6); orbit.a -= orbit.a * k; orbit.e -= orbit.e * k; } }
+      [D, H, Y] = VIEWS[view]; D *= zoom; H = Y + (H - Y) * zoom; ahead = 4; a = cyaw + orbit.a; e = orbit.e; cam.fov = cw < chh ? FOV + 14 : FOV;
     }
-    const e = playing ? orbit.e : 0, dc = Math.cos(e) * dist; const k = reach(S.x + Math.sin(a) * dc, S.z + Math.cos(a) * dc);
-    const x = S.x + Math.sin(a) * dc * k, z = S.z + Math.cos(a) * dc * k, y = Math.max(S.y + h + Math.sin(e) * dist, .35 + groundY(x, z, S.y + 1)); if (snap) { cp.set(x, y, z); snap = false; cyaw = S.yaw; } cp.set(x, lerp(cp.y, y, 1 - Math.exp(-dt * 8)), z);
-    ct.set(S.x, S.y + ty, S.z); shake *= Math.exp(-dt * 6); cam.position.copy(cp); const r = shake * .10 + v * .00016; cam.position.x += Math.sin(t * 47) * r; cam.position.y += Math.sin(t * 61) * r; const px = playing ? 1.2 : 0; cam.lookAt(ct.x - Math.sin(a) * px, ct.y, ct.z - Math.cos(a) * px); if (!playing && cw > 860) cam.rotateY(.13); if (!playing && cw <= 860) cam.rotateX(-.12); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    cy += (S.y - cy) * (1 - Math.exp(-dt * 4)); const dc = Math.cos(e) * D, up = H - Y + Math.sin(e) * D, sa = Math.sin(a), ca = Math.cos(a);
+    const k = reach(S.x + sa * dc, S.z + ca * dc); near1 = snap ? k : near1 + (k - near1) * (1 - Math.exp(-dt * (k < near1 ? 9 : 1.2))); snap = false;
+    const x = S.x + sa * dc * near1, z = S.z + ca * dc * near1; cam.position.set(x, Math.max(cy + Y + up * near1, .5 + groundY(x, z, S.y + 1)), z);
+    cam.rotation.set(-Math.atan2(up, dc + ahead), a, 0, 'YXZ'); if (!playing && cw > 860) cam.rotateY(.13); if (!playing && cw <= 860) cam.rotateX(-.12); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    // 視点が回っている間だけ画面の端を暗くし、流れる景色を減らす
+    tun += ((playing ? Math.min(.75, Math.max(0, Math.abs(cw_) - .08) * 1.3) : 0) - tun) * (1 - Math.exp(-dt * 4)); post.qOut.material.uniforms.tun.value = tun;
   }
   // 路面反射: 車の前方の路面を平面とみなし、その裏側から見た像を描く。平面より下のものは切り取る
   const pn = new THREE.Vector3(0, 1, 0), pn2 = new THREE.Vector3(), vx = new THREE.Vector3(), vy = new THREE.Vector3(), vz = new THREE.Vector3(), mm = new THREE.Matrix4(), cl = new THREE.Plane(), c4 = new THREE.Vector4(), q4 = new THREE.Vector4(); let pfresh = true;
@@ -167,18 +172,18 @@ const [ax, bx, az, bz] = D.lim, g = .4; if (x() < ax + g) push(1, 0, ax + g - x(
     mc.save(); mc.translate(s / 2, s / 2); mc.rotate(-S.yaw); mc.fillStyle = '#e4401f'; mc.beginPath(); mc.moveTo(0, -7); mc.lineTo(4.6, 5); mc.lineTo(0, 2.6); mc.lineTo(-4.6, 5); mc.fill(); mc.restore(); }
 
   // --- ループ ---
-  let last = 0, t = 0, fr = 0, acc = 0, cnt = 0, hold = 0;
+  let last = 0, sdt = 1 / 60, t = 0, fr = 0, acc = 0, cnt = 0, hold = 0;
   function sim(dt) {
     const pad = navigator.getGamepads?.()?.[0], ax = pad ? pad.axes[0] : 0; const I = playing ? { gas: Math.max(keys.has('u') ? 1 : 0, touch.gas, pad?.buttons[7]?.value || 0), brake: Math.max(keys.has('d') ? 1 : 0, touch.brake, pad?.buttons[6]?.value || 0), steer: clamp((keys.has('r') || touch.r ? 1 : 0) - (keys.has('l') || touch.l ? 1 : 0) + (Math.abs(ax) > .12 ? ax : 0), -1, 1), hand: keys.has('b') || pad?.buttons[0]?.pressed ? 1 : 0 } : { gas: 0, brake: 0, steer: 0, hand: 1 };
     const n = Math.max(1, Math.ceil(dt / .0125)); for (let i = 0; i < n; i++) drive(dt / n, I); city.updateSignals(t); city.updateTrains(dt); traffic.update(dt, t, S); sound.update(S.rpm, S.thr, Math.abs(S.speed), S.slip, keys.has('h') && playing);
-    car.root.position.set(S.x, 0, S.z); car.root.rotation.y = S.yaw; car.body.position.y = S.y - (.012 * Math.sin(t * 23) * .06); car.body.rotation.set(S.pitch, 0, S.roll); car.wheels.forEach((w, i) => { w.st.position.y = WR + S.w[i]; w.st.rotation.y = i < 2 ? -S.steer : 0; w.sp.rotation.x = -S.spin; }); blob.position.set(S.x, S.y, S.z); blob.rotation.set(Math.atan(S.grade), S.yaw, 0, 'YXZ'); pm.tail.emissiveIntensity = (S.brk > .1 || (playing && S.hb)) && S.gear > 0 ? 4 : T.head ? .9 : .2;
+    car.root.position.set(S.x, 0, S.z); car.root.rotation.y = S.yaw; car.body.position.y = S.y; car.body.rotation.set(S.pitch, 0, S.roll); car.wheels.forEach((w, i) => { w.st.position.y = WR + S.w[i]; w.st.rotation.y = i < 2 ? -S.steer : 0; w.sp.rotation.x = -S.spin; }); blob.position.set(S.x, S.y, S.z); blob.rotation.set(Math.atan(S.grade), S.yaw, 0, 'YXZ'); pm.tail.emissiveIntensity = (S.brk > .1 || (playing && S.hb)) && S.gear > 0 ? 4 : T.head ? .9 : .2;
   }
   function draw(dt) {
     if (fr % 12 === 0 || post.fresh) city.updateCull(S.x, S.z); if (pin.visible) pin.children[0].position.y = Math.sin(t * 2) * .3; fr++; U.uTime.value = t; if (fr % Q.shN === 0) { shadowBox(); renderer.shadowMap.needsUpdate = true; }
     if (Q.cube && fr % Q.cube === 0) cubeFace((fr / Q.cube) % 6); if (Q.ref) mirror(); post.render(scene, cam, t, dt);
   }
   function frame(now) {
-    requestAnimationFrame(frame); if (window.__manual) return; const raw = (now - last) / 1000; last = now; const dt = clamp(raw, .001, .05); t += dt; sim(dt); camera(dt, t); draw(dt); hud(dt);
+    requestAnimationFrame(frame); if (window.__manual) return; const raw = (now - last) / 1000; last = now; if (raw < .1) sdt += (clamp(raw, .004, .05) - sdt) * .15; const dt = sdt; t += dt; sim(dt); camera(dt, t); draw(dt); hud(dt);
     // 負荷に応じて解像度を自動調整
     if (raw < .3 && document.visibilityState === 'visible') { acc += raw; cnt++; } if (cnt >= 45) { const ms = acc / cnt * 1000; acc = cnt = 0; $('fps').textContent = Math.round(1000 / ms); hold--; if (hold < 0) { if (ms > 21 && scale > .5) { scale = Math.max(.5, scale * (ms > 32 ? .8 : .9)); hold = 2; resize(); } else if (ms < 12 && scale < 1) { scale = Math.min(1, scale * 1.07); hold = 5; resize(); } } }
   }

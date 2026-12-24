@@ -41,14 +41,14 @@ void main(){ vec3 c=s(vec2(0))*.125+(s(vec2(-1,-1))+s(vec2(1,-1))+s(vec2(-1,1))+
   if(first>.5){ float l=max(c.r,max(c.g,c.b)); c*=smoothstep(.7,2.2,l); } gl_FragColor=vec4(c,1.); }`);
     this.qUp = sh(val({ t: null, px: new THREE.Vector2(), k: 1 }), `
 uniform sampler2D t; uniform vec2 px; uniform float k; void main(){ vec3 c=vec3(0); for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++) c+=texture2D(t,v+vec2(x,y)*px).rgb*float((2-abs(x))*(2-abs(y))); gl_FragColor=vec4(c/16.*k,1.); }`, { blending: THREE.AdditiveBlending, transparent: true });
-    this.qOut = sh(val({ t: this.mix.texture, tB: this.mips[0].texture, ex: 1, time: 0, warm: new THREE.Vector3(1, 1, 1), asp: 1 }), `
-uniform sampler2D t,tB; uniform float ex,time,asp; uniform vec3 warm;
+    this.qOut = sh(val({ t: this.mix.texture, tB: this.mips[0].texture, ex: 1, time: 0, warm: new THREE.Vector3(1, 1, 1), asp: 1, tun: 0 }), `
+uniform sampler2D t,tB; uniform float ex,time,asp,tun; uniform vec3 warm;
 vec3 aces(vec3 c){ c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c; vec3 a=c*(c+.0245786)-.000090537,b=c*(.983729*c+.4329510)+.238081; return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.); }
-void main(){ vec2 d=v-.5; float r2=dot(d,d); vec2 ca=d*r2*.0016; vec3 c=vec3(texture2D(t,v-ca).r,texture2D(t,v).g,texture2D(t,v+ca).b);
-  c+=texture2D(tB,v).rgb*.055; c*=ex*warm*(1.-r2*.30); c=aces(c*1.25);
+void main(){ vec2 d=v-.5; float r2=dot(d,d); vec3 c=texture2D(t,v).rgb;
+  c+=texture2D(tB,v).rgb*.055; c*=ex*warm*(1.-r2*.30)*(1.-tun*smoothstep(.07,.32,r2)); c=aces(c*1.25);
   float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,1.06); c=mix(c,c*c*(3.-2.*c),.16);
   c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c));
-  float g=fract(sin(dot(gl_FragCoord.xy+fract(time)*311.,vec2(12.9898,78.233)))*43758.5453)-.5; c+=g*.010*(1.-l*.6); gl_FragColor=vec4(c,1.); }`);
+  float g=fract(sin(dot(gl_FragCoord.xy+fract(time)*311.,vec2(12.9898,78.233)))*43758.5453)-.5; c+=g*.005*(1.-l*.6); gl_FragColor=vec4(c,1.); }`);
     this.prev = new THREE.Matrix4(); this.vp = new THREE.Matrix4(); this.fresh = true;
   }
   setSize(w, h) {
