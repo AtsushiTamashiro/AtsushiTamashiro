@@ -96,10 +96,15 @@ const miscMaterial = (o = {}, roof = false) => std({ vertexColors: true, roughne
   } : { color_fragment: `{vec3 w=cameraPosition+vWV,a=abs(vNw);vec2 u=a.y>.6?w.xz:vec2(dot(w.xz,normalize(vec2(-vNw.z,vNw.x)+1e-5)),w.y);gT=texture(uTex,vec3(u/2.7,${LAYER.stucco}));diffuseColor.rgb*=gT.b;}` },
 });
 
-const TINT = [[[.55, .62, .66], [.42, .5, .55], [.6, .58, .52]], [[.78, .7, .58], [.62, .40, .28], [.70, .66, .60], [.55, .34, .26], [.82, .78, .70]], [[.86, .82, .74], [.80, .72, .62], [.74, .76, .76], [.88, .84, .80], [.66, .45, .34]], [[.80, .78, .74], [.62, .60, .57], [.72, .62, .50], [.50, .47, .45]], [[.88, .85, .78], [.80, .74, .63], [.70, .68, .64], [.90, .89, .86], [.62, .54, .45], [.44, .40, .37], [.76, .62, .48], [.72, .76, .78]]];
-const ROOF = [[.17, .17, .18], [.23, .23, .245], [.27, .17, .12], [.13, .16, .23], [.31, .25, .20], [.36, .37, .38]];
+const TINT = [[[.55, .62, .66], [.42, .5, .55], [.62, .65, .67]], [[.80, .77, .71], [.62, .57, .52], [.72, .72, .71], [.50, .47, .45], [.86, .85, .82]], [[.88, .87, .84], [.80, .77, .71], [.72, .74, .75], [.90, .88, .84], [.55, .50, .46]], [[.82, .82, .80], [.64, .64, .63], [.74, .72, .68], [.44, .45, .46]], [[.90, .89, .86], [.82, .78, .71], [.66, .66, .65], [.92, .92, .91], [.40, .39, .38], [.30, .31, .33], [.74, .68, .60], [.72, .76, .78]]];
+const ROOF = [[.15, .15, .16], [.21, .21, .225], [.20, .16, .14], [.12, .14, .18], [.27, .26, .25], [.36, .37, .38]];
 
-export async function loadTown() { const r = await fetch('data/hongo.json'); if (!r.ok) throw new Error('地図データ ' + r.status); return r.json(); }
+// data/start.json は任意: { name, label, at: [x, z, 向き], bld: [x, z], floors }。あれば出発地にし、近くの建物に名札をつける
+export async function loadTown() {
+  const [r, s] = await Promise.all([fetch('data/hongo.json'), fetch('data/start.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)]); if (!r.ok) throw new Error('地図データ ' + r.status); const D = await r.json();
+  if (s?.at) { D.start = s; if (s.bld) { const d = (b) => Math.hypot(b.r.reduce((t, p) => t + p[0], 0) / b.r.length - s.bld[0], b.r.reduce((t, p) => t + p[1], 0) / b.r.length - s.bld[1]); let k = 0; D.bld.forEach((b, i) => { if (d(b) < d(D.bld[k])) k = i; }); if (s.floors) D.bld[k].f = s.floors; D.bld[k].t = 2; D.places.push([s.name, s.at[0], s.at[1], k]); } }
+  return D;
+}
 
 export function buildTown(scene, D, q, aniso) {
   const R = rng(1964), pick = (a) => a[Math.floor(R() * a.length)], rr = (a, b) => a + (b - a) * R(), [X0, X1, Z0, Z1] = D.box;
@@ -186,7 +191,7 @@ export function buildTown(scene, D, q, aniso) {
       const p = B.b < 0, y = p ? 5 : 2.7; cap(y, 1, 'misc', [.5, .52, .52]); band(y - .28, y + .05, .12, [.62, .63, .62]); if (p) { cap(1.1, 1, 'misc', [.45, .44, .42]); band(-.2, 1.1, .1, CON); }
       for (const e of edges) for (let t = Math.min(1, e.w / 2); t < e.w; t += 7) get('misc', cx, cz).at(e.a[0], e.a[1], e.dx, e.dz, by).box(t, y / 2, -.4, .16, y, .16, [.6, .62, .62], 51); continue;
     }
-    const st = B.s === 'H' ? 4 : B.s === 'S' ? 3 : B.f > 9 ? 2 : B.s === 'a' ? pick([2, 2, 2, 1, 3]) : pick([0, 1, 1, 2, 3, 3]);
+    const st = B.t ?? (B.s === 'H' ? 4 : B.s === 'S' ? 3 : B.f > 9 ? 2 : B.s === 'a' ? pick([2, 2, 2, 1, 3]) : pick([0, 1, 1, 2, 3, 3]));
     const fh = st === 4 ? 2.85 : st === 2 ? 2.95 : 3.4, shop = B.s === 's', gh = st === 4 ? .42 : shop ? (st === 0 ? 5 : 4.2) : .4, tint = pick(TINT[st]).map((c) => c * rr(.86, 1.06)), bay = st === 0 ? rr(1.3, 1.9) : st === 1 ? rr(2.2, 3.1) : st === 2 ? rr(3.4, 4.4) : st === 4 ? rr(2.7, 3.6) : rr(3, 4);
     const base = 0, h = B.s === 'S' ? 13.4 : gh + (shop ? B.f - 1 : B.f) * fh + (st === 4 ? .15 : 1.1), top = base + h, c1 = tint.map((c) => c * .82);
     const W = get('wall', cx, cz);
@@ -221,8 +226,8 @@ export function buildTown(scene, D, q, aniso) {
       if (st === 3) for (let i = 0; i <= nf; i++) m.box(e.w / 2, y0 + i * fh, .12, e.w + .24, .16, .26, tint);
       if (st === 1) for (let i = 0; i <= nf; i++) m.box(e.w / 2, y0 + i * fh, .06, e.w + .12, .2, .14, c1);
       if (!front || !shop) continue; shopGlow.push([mx + nx * 1.5, mz + nz * 1.5, e.w]);
-      const n = Math.max(1, Math.floor(e.w / 5)), cw = e.w / n; for (let i = 0; i < n; i++) if (R() < (st ? .85 : .3)) { const u = (i + .5) * cw, w = Math.min(cw - .5, 4); signAt(rot, u, gh - .37, .1, w, .82, .2, S.uvH(Math.floor(R() * 24)), 16); if (R() < .45) { const c = pick([[.5, .08, .06], [.06, .26, .2], [.62, .5, .3], [.08, .14, .32]]); m.box(u, gh - .97, .62, cw - .5, .05, 1.25, c); m.box(u, gh - 1.09, 1.23, cw - .5, .24, .03, c); } }
-      if (st !== 2 || e !== south) { let y = gh + 1.6; const u = R() < .5 ? .5 : e.w - .5; for (let i = 0, k = Math.floor(rr(0, 3.4)); i < k && y + 2.6 < h; i++) { const sy = rr(2.2, 3.4); signAt(rot, u, y + sy / 2, .85, .22, sy, sy / 4 + .05, S.uvV(Math.floor(R() * 32)), 3); y += sy + .2; } }
+      const n = Math.max(1, Math.floor(e.w / 5)), cw = e.w / n; for (let i = 0; i < n; i++) if (R() < (st ? .85 : .3)) { const u = (i + .5) * cw, w = Math.min(cw - .5, 4); signAt(rot, u, gh - .37, .1, w, .82, .2, S.uvH(Math.floor(R() * 24)), 16); if (R() < .45) { const c = pick([[.10, .10, .11], [.62, .63, .63], [.30, .31, .32]]); m.box(u, gh - .93, .55, cw - .3, .07, 1.1, c); } }
+      if (st !== 2 || e !== south) { let y = gh + 1.6; const u = R() < .5 ? .5 : e.w - .5; for (let i = 0, k = Math.floor(rr(0, 2.3)); i < k && y + 2.6 < h; i++) { const sy = rr(2.2, 3.4); signAt(rot, u, y + sy / 2, .85, .22, sy, sy / 4 + .05, S.uvV(Math.floor(R() * 32)), 3); y += sy + .2; } }
       if (R() < .3) signAt(rot, rr(.8, e.w - .8), 1.05, .45, 1, 1.85, .75, S.uvVend(Math.floor(R() * 3)), 16);
     }
   }
@@ -240,10 +245,10 @@ export function buildTown(scene, D, q, aniso) {
   const inst = (g, m, list, o = {}) => { const k = new THREE.InstancedMesh(g, m, list.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0); list.forEach(([x, y, z, r = 0, s = 1], i) => k.setMatrixAt(i, M.compose(new THREE.Vector3(x, y, z), Q.setFromAxisAngle(Y, r), new THREE.Vector3(s, s, s)))); k.castShadow = o.cast ?? true; k.receiveShadow = true; k.computeBoundingSphere(); if (o.far) cull.push([k, o.far]); scene.add(k); return k; };
   const tiled = (list) => { const m = new Map(); for (const p of list) { const k = Math.floor(p[0] / TILE) * 64 + Math.floor(p[2] / TILE); (m.get(k) || m.set(k, []).get(k)).push(p); } return [...m.values()]; };
   const many = (g, m, list, o) => tiled(list).map((l) => inst(g, m, l, { far: 480, ...o }));
-  const pole = std({ color: 0x3a4440, roughness: .45, metalness: .6 }), galv = std({ color: 0x8c9090, roughness: .5, metalness: .55 }), bulb = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const pole = std({ color: 0x777c7e, roughness: .45, metalness: .5 }), galv = std({ color: 0x8c9090, roughness: .5, metalness: .55 }), bulb = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const lamps = D.lamps.map(([x, z, nx, nz]) => { collide.dot(x, z, .16, gy(x, z)); return [x, gy(x, z), z, Math.atan2(-nz, nx)]; }); // +x が車道側
-  many(mergeGeometries([cyl(.06, .1, 7.6), new THREE.CylinderGeometry(.045, .05, 2.1, 6).rotateZ(Math.PI / 2 - .12).translate(.95, 7.62, 0), new THREE.CylinderGeometry(.14, .16, .5, 8).translate(0, .25, 0), new THREE.SphereGeometry(.27, 10, 6).scale(1.5, .42, 1).translate(2, 7.7, 0)]), pole, lamps);
-  many(new THREE.SphereGeometry(.22, 8, 5).scale(1.5, .4, 1).translate(2, 7.63, 0), bulb, lamps, { cast: false, far: 900 });
+  many(mergeGeometries([cyl(.055, .085, 7.75), new THREE.CylinderGeometry(.035, .04, 1.7, 6).rotateZ(Math.PI / 2).translate(.8, 7.7, 0), new THREE.CylinderGeometry(.12, .13, .35, 8).translate(0, .17, 0), new THREE.BoxGeometry(.78, .07, .30).translate(1.95, 7.71, 0)]), pole, lamps);
+  many(new THREE.BoxGeometry(.60, .02, .22).translate(1.98, 7.668, 0), bulb, lamps, { cast: false, far: 900 });
   const polesL = [], homeL = [], wp = []; D.chains.forEach((c) => c.forEach(([x, z], i) => { const a = c[Math.max(0, i - 1)], b = c[Math.min(c.length - 1, i + 1)], r = Math.atan2(-(b[1] - a[1]), b[0] - a[0]) + Math.PI / 2; const h0 = gy(x, z); polesL.push([x, h0 - .02, z, c.length > 1 ? r : 0]); collide.dot(x, z, .2, h0); if (i % 2 === 0) homeL.push([x, h0 - .02, z, r]);
     if (i + 1 < c.length) { const [x2, z2] = c[i + 1], h1 = gy(x2, z2), l = Math.hypot(x2 - x, z2 - z), nx = -(z2 - z) / l, nz = (x2 - x) / l; if (l < 70) for (const [o, h] of low ? [[0, 10.3], [.2, 7]] : [[-.85, 10.3], [0, 10.3], [.85, 10.3], [-.6, 9.4], [.6, 9.4], [.2, 7], [.25, 6.7]]) for (let t = 0; t < 6; t++) for (const e of [t / 6, (t + 1) / 6]) wp.push(x + (x2 - x) * e + nx * o, h0 + (h1 - h0) * e + h - 4 * e * (1 - e), z + (z2 - z) * e + nz * o); } }));
   many(mergeGeometries([cyl(.13, .19, 11, 8), new THREE.BoxGeometry(1.9, .1, .1).translate(0, 10.2, 0), new THREE.BoxGeometry(1.5, .1, .1).translate(0, 9.3, 0), new THREE.CylinderGeometry(.32, .32, .95, 10).translate(.42, 8, 0)]), std({ color: 0x77736c, roughness: .85 }), polesL);
@@ -272,9 +277,9 @@ export function buildTown(scene, D, q, aniso) {
   // --- 信号機 ---
   const sig = D.signals.map(([x, z, ux, uz, ax, az, p, o, ok, arm]) => ({ x, z, ux, uz, ax, az, p, o, ok, arm, y: gy(x, z), rot: Math.atan2(-ux, -uz) })), sv = sig.filter((s) => s.ok), RX = (s, d) => [s.x - s.uz * d, s.z + s.ux * d];
   many(cyl(.09, .12, 6.2, 10), galv, sv.map((s) => { collide.dot(s.x, s.z, .16, s.y); return [s.x, s.y, s.z]; })); many(new THREE.CylinderGeometry(.05, .06, 5, 8).rotateZ(Math.PI / 2).translate(2.3, 5.75, 0), galv, sv.map((s) => [s.x, s.y, s.z, s.rot]));
-  const hg = [new THREE.BoxGeometry(1.24, .44, .2)]; for (let k = -1; k <= 1; k++) hg.push(new THREE.CylinderGeometry(.19, .19, .3, 12, 1, true, Math.PI * .5, Math.PI).rotateX(Math.PI / 2).translate(k * .38, 0, .2));
-  many(mergeGeometries(hg.map((g) => g.toNonIndexed())), std({ color: 0x5d6664, roughness: .5, metalness: .3, side: THREE.DoubleSide }), sv.map((s) => { const [x, z] = RX(s, s.arm); return [x, s.y + 5.75, z, s.rot]; }));
-  const lens = new THREE.InstancedMesh(new THREE.CircleGeometry(.155, 18).translate(0, 0, .115), new THREE.MeshBasicMaterial(), sv.length * 3), M = new THREE.Matrix4(); lens.frustumCulled = false; sv.forEach((s, i) => { for (let k = 0; k < 3; k++) { const [x, z] = RX(s, s.arm + (k - 1) * .38); lens.setMatrixAt(i * 3 + k, M.makeRotationY(s.rot).setPosition(x, s.y + 5.75, z)); lens.setColorAt(i * 3 + k, new THREE.Color(0)); } }); scene.add(lens);
+  const hg = [new THREE.BoxGeometry(1.16, .36, .09).translate(0, 0, .05)]; for (let k = -1; k <= 1; k++) hg.push(new THREE.CylinderGeometry(.165, .165, .02, 20, 1, true).rotateX(Math.PI / 2).translate(k * .38, 0, .10));
+  many(mergeGeometries(hg.map((g) => g.toNonIndexed())), std({ color: 0xb9bdbd, roughness: .45, metalness: .3, side: THREE.DoubleSide }), sv.map((s) => { const [x, z] = RX(s, s.arm); return [x, s.y + 5.75, z, s.rot]; }));
+  const lens = new THREE.InstancedMesh(new THREE.CircleGeometry(.150, 20).translate(0, 0, .115), new THREE.MeshBasicMaterial(), sv.length * 3), M = new THREE.Matrix4(); lens.frustumCulled = false; sv.forEach((s, i) => { for (let k = 0; k < 3; k++) { const [x, z] = RX(s, s.arm + (k - 1) * .38); lens.setMatrixAt(i * 3 + k, M.makeRotationY(s.rot).setPosition(x, s.y + 5.75, z)); lens.setColorAt(i * 3 + k, new THREE.Color(0)); } }); scene.add(lens);
   const LC = [new THREE.Color(.05, 2.2, 1.5), new THREE.Color(3, 1.5, .1), new THREE.Color(3.2, .16, .08)], OFF = [new THREE.Color(.006, .03, .025), new THREE.Color(.035, .025, .005), new THREE.Color(.04, .008, .006)]; let ph = '';
   // 0 青 / 1 黄 / 2 赤
   const signal = (s, t) => { const c = (t + s.o * 6.5) % 30; return s.p === 0 ? (c < 13 ? 0 : c < 15.2 ? 1 : 2) : c < 16.5 ? 2 : c < 26.5 ? 0 : c < 28.5 ? 1 : 2; };

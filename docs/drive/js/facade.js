@@ -43,7 +43,7 @@ void facade(){
     if(cell.x<0.||cell.x>=n||p.y<gh||W<2.1||st>4.5||yy>floor((H-gh-(hs?0.:1.)+.3)/fh)*fh) r=vec4(9.,9.,-9.,-9.); }
   float id=h21(cell*1.7+seed*13.7);
   // 外壁
-  float lay=hs?5.:st<.5?${LAYER.concrete}.:(st<1.5?(h11(seed*3.1)<.5?${LAYER.tile}.:${LAYER.brick}.):(st<2.5?${LAYER.stucco}.:(h11(seed*5.3)<.5?${LAYER.tile}.:${LAYER.concrete}.)));
+  float lay=hs?5.:st<.5?${LAYER.concrete}.:(st<1.5?(h11(seed*3.1)<.5?${LAYER.tile}.:(h11(seed*3.7)<.2?${LAYER.brick}.:${LAYER.stucco}.)):(st<2.5?${LAYER.stucco}.:(h11(seed*5.3)<.5?${LAYER.tile}.:${LAYER.concrete}.)));
   float sc=lay==2.?1.2:(lay==3.?1.7:(lay==1.?3.6:2.4)); vec4 tx=texture(uTex,vec3(p/sc,lay));
   float grime=fbm(vec2(p.x*1.3,p.y*.12)+seed*7.), under=shop?0.:smoothstep(.9,.0,abs(q.y-r.y+.45))*step(q.y,r.y)*step(r.x,q.x)*step(q.x,r.z);
   gAlb=vColor*tx.b*mix(.72,1.12,grime)*(1.-.28*under*fbm(p*vec2(7.,.5)))*mix(.72,1.,smoothstep(0.,1.6,p.y))*mix(.75,1.,smoothstep(0.,3.,H-p.y+grime));
@@ -63,7 +63,7 @@ void facade(){
   if(shop&&h11(id*91.)<.12) frc=mix(vec3(.30,.31,.30),vec3(.34,.30,.24),h11(id*5.))*(.62+.38*smoothstep(.0,.35,fract(q2.y*9.)));
   float lum; vec3 rm=room(q2-vec2(0.,.0),rd,vec3(sz.x,sz.y,shop?5.:4.2),id*77.,shop?1.:0.,lum);
   float lit=step(h11(id*37.+.5),shop?min(uLit*1.6,.92):(!hs&&(st<.5||st>2.5)?mix(uLit,step(h21(vec2(cell.y,seed)),uLit),.6):uLit*.85));
-  vec3 lc=mix(vec3(1.,.66,.34),vec3(.86,.94,1.),step(!hs&&(st<.5||st>2.5)?.35:.86,h11(id*51.))); if(shop) lc=mix(vec3(1.,.78,.5),vec3(.95,.97,1.),step(.5,h11(id*51.)));
+  vec3 lc=mix(vec3(1.,.80,.56),vec3(.90,.96,1.),step(!hs&&(st<.5||st>2.5)?.25:.55,h11(id*51.))); if(shop) lc=mix(vec3(1.,.86,.66),vec3(.96,.98,1.),step(.35,h11(id*51.)));
   float cu=h11(id*17.), cov=0.; vec3 cc=mix(vec3(.75,.7,.6),vec3(.5,.55,.6),h11(id*23.));
   float hh=(r.w-q2.y)/(r.w-r.y);
   if(!shop){ if(cu<.35) cov=step(hh,.25+cu*2.); else if(cu<.7) cov=step(min(q2.x-r.x,r.z-q2.x)/(r.z-r.x),.08+(cu-.35)); 

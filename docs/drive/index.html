@@ -3,44 +3,42 @@
 <head>
 <meta charset="utf-8">
 <title>幕張本郷ドライブ</title>
-<meta name="claude:search" content="A photorealistic 3D city driving simulator that runs in the browser. You drive a two-tone 1960s-style retro sedan in third person through Makuhari-Hongo in Chiba, rebuilt from open map data, with its station, railway overpass, real terrain, seaside district, houses, wet reflective roads, ginkgo trees, traffic and signals, at day, dusk or night. Similar to a free-roam driving game or open-world car sandbox. Interface in Japanese.">
+<meta name="claude:search" content="A photorealistic 3D city driving simulator that runs in the browser. You drive an ivory Suzuki Solio compact wagon in third person through present-day Makuhari-Hongo in Chiba, rebuilt from open map data, with its station, railway overpass, real terrain, seaside district, houses, LED street lamps, ginkgo trees, modern traffic and signals, at day, dusk or night. Similar to a free-roam driving game or open-world car sandbox. Interface in Japanese.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <style>
-:root{color-scheme:dark;--cream:#f4ead2;--ink:#17140f;--red:#d63c1c;--panel:rgba(23,20,15,.62)}
+:root{color-scheme:dark;--cream:#f2f6f8;--ink:#10161b;--red:#0b63b5;--panel:rgba(14,20,26,.62)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:#17140f;color:var(--cream);font:500 16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+body{margin:0;background:#10161b;color:var(--cream);font:500 16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
 canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity 1.2s}
 .ready canvas#view{opacity:1}
 button,select{font:inherit;color:inherit;border:0;background:none;min-height:44px;cursor:pointer}
 button:focus-visible,select:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
-h1{font:400 clamp(34px,5.6vw,62px)/1.05 "Dela Gothic One","Hiragino Kaku Gothic StdN",sans-serif;margin:0 0 14px;text-shadow:0 2px 24px rgba(0,0,0,.45)}
-#intro{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:max(24px,env(safe-area-inset-top)) max(5vw,20px) max(5vh,24px);background:linear-gradient(90deg,rgba(15,12,9,.72),rgba(15,12,9,.25) 46%,transparent 70%);pointer-events:none;transition:opacity .5s}
+h1{font:900 clamp(34px,5.2vw,58px)/1.1 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;letter-spacing:-.02em;margin:0 0 14px;text-shadow:0 2px 24px rgba(0,0,0,.45)}
+#intro{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:max(24px,env(safe-area-inset-top)) max(5vw,20px) max(5vh,24px);background:linear-gradient(90deg,rgba(8,14,20,.72),rgba(8,14,20,.25) 46%,transparent 70%);pointer-events:none;transition:opacity .5s}
 #intro>*{max-width:520px;pointer-events:auto}
 #intro p{margin:0 0 20px;text-shadow:0 1px 10px rgba(0,0,0,.6)}
 #start{background:var(--red);color:#fff;font-weight:700;font-size:19px;min-height:56px;padding:0 34px;border-radius:4px;align-self:flex-start;display:none}
-#start:hover{background:#ea4a27}
+#start:hover{background:#1277d3}
 .ready #start{display:block}.ready #prog{display:none}
-#prog i{display:block;height:4px;background:rgba(244,234,210,.25);margin-top:8px}#bar{height:100%;width:4%;background:var(--red);transition:width .3s}
+#prog i{display:block;height:4px;background:rgba(226,236,242,.25);margin-top:8px}#bar{height:100%;width:4%;background:var(--red);transition:width .3s}
 .failed #prog i{display:none}
-#paints{display:none;gap:4px;margin:0 0 16px -6px}.ready #paints{display:flex}
-#paints button{width:44px;padding:6px}#paints button::before{content:"";display:block;width:32px;height:32px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px rgba(244,234,210,.35)}#paints [aria-pressed=true]::before{box-shadow:0 0 0 3px var(--cream)}
 dl{display:grid;grid-template-columns:auto 1fr;gap:3px 16px;margin:22px 0 0;font-size:14px;text-shadow:0 1px 8px rgba(0,0,0,.7)}dt{font-weight:700}dd{margin:0}
 .touch dl{display:none}
-#src{margin:16px 0 0;font-size:13px;opacity:.85}#src a{color:inherit}
+#intro #src{margin:16px 0 0;font-size:13px;opacity:.85}#src a{color:inherit}
 .play #intro{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
 #top{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:none;flex-wrap:wrap;justify-content:flex-end;gap:6px;font-size:14px;max-width:calc(100% - 24px)}
 .ready #top{display:flex}
 #top>*{background:var(--panel);border-radius:4px;padding:0 13px}
 #top>div{padding:0;display:flex}#top>div button{padding:0 15px;border-radius:4px}#top [data-t][aria-pressed=true]{background:var(--cream);color:var(--ink);font-weight:700}
-select option{background:#17140f;color:var(--cream)}
+select option{background:#10161b;color:var(--cream)}
 #stat{display:flex;align-items:center;min-height:44px}
 #gauge{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:clamp(136px,17vw,212px);display:none;filter:drop-shadow(0 6px 18px rgba(0,0,0,.45))}
 #map{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));width:132px;height:132px;background:var(--panel);border-radius:4px;display:none}
 .play #gauge,.play #map{display:block}
 #way{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 138px);background:var(--panel);border-radius:4px;padding:6px 12px;font-size:14px;max-width:min(260px,60vw)}#way[hidden],body:not(.play) #way{display:none}#dest{max-width:170px}
-#gauge text{font:700 13px "Zen Kaku Gothic New",sans-serif;text-anchor:middle;fill:#2a241b}#ticks line{stroke:#2a241b}
+#gauge text{font:700 13px "Zen Kaku Gothic New",sans-serif;text-anchor:middle;fill:#eaf1f5}#ticks line{stroke:#c9d6de}
 #pad{display:none}
 .touch.play #pad{display:block}#pad button{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));width:72px;height:72px;border-radius:50%;background:var(--panel);font-weight:700;touch-action:none}
 .touch #map{bottom:auto;top:max(70px,calc(env(safe-area-inset-top) + 60px));width:96px;height:96px}
@@ -48,7 +46,7 @@ select option{background:#17140f;color:var(--cream)}
 .touch #gauge{bottom:auto;top:max(70px,calc(env(safe-area-inset-top) + 60px));width:112px}
 .clean #top,.clean #gauge,.clean #map,.clean #way{display:none!important}
 @media(max-width:480px){.touch #map,.touch #gauge{top:max(120px,calc(env(safe-area-inset-top) + 110px))}.touch #way{top:max(222px,calc(env(safe-area-inset-top) + 212px))}}
-@media(max-width:860px){#intro{background:linear-gradient(0deg,rgba(15,12,9,.85),rgba(15,12,9,.3) 55%,transparent)}#stat,.touch #viewb,.touch.play #q{display:none}}
+@media(max-width:860px){#intro{background:linear-gradient(0deg,rgba(8,14,20,.85),rgba(8,14,20,.3) 55%,transparent)}#stat,.touch #viewb,.touch.play #q{display:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head>
@@ -63,20 +61,18 @@ select option{background:#17140f;color:var(--cream)}
 </div>
 <canvas id="map" width="264" height="264" aria-label="地図"></canvas><div id="way" role="status" hidden></div>
 <svg id="gauge" viewBox="0 0 200 200" role="img" aria-label="速度計">
-  <defs><radialGradient id="face" cx=".42" cy=".34" r=".8"><stop offset="0" stop-color="#fbf4e2"/><stop offset="1" stop-color="#dccfae"/></radialGradient><linearGradient id="ring" x2=".6" y2="1"><stop offset="0" stop-color="#fdfdfb"/><stop offset=".45" stop-color="#84888a"/><stop offset=".55" stop-color="#e8e9e8"/><stop offset="1" stop-color="#54585a"/></linearGradient></defs>
-  <circle cx="100" cy="100" r="98" fill="url(#ring)"/><circle cx="100" cy="100" r="89" fill="url(#face)"/><g id="ticks"></g>
-  <text x="100" y="78" style="font-size:11px">km/h</text>
-  <rect x="70" y="146" width="60" height="19" rx="2" fill="#1d1a15"/><text id="odo" x="100" y="160.5" style="fill:#f4ead2;font-size:14px;letter-spacing:2px">000.0</text>
-  <text id="spd" x="100" y="136" style="font-size:22px">0</text><text id="gear" x="145" y="136" style="font-size:16px;fill:#b5290f">N</text>
-  <g id="needle" transform="rotate(-132 100 100)"><path d="M98 116 L99.1 24 L100.9 24 L102 116Z" fill="#d63c1c"/></g><circle cx="100" cy="100" r="9" fill="url(#ring)"/>
+  <defs><radialGradient id="face" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#1c252d"/><stop offset="1" stop-color="#0b1015"/></radialGradient></defs>
+  <circle cx="100" cy="100" r="96" fill="url(#face)" stroke="#8d9aa3" stroke-width="1.5"/><g id="ticks"></g>
+  <g id="needle" transform="rotate(-132 100 100)"><path d="M98.4 54 L99.2 17 L100.8 17 L101.6 54Z" fill="#ff5a3c"/></g>
+  <text id="spd" x="100" y="114" style="font-size:42px">0</text><text x="100" y="131" style="font-size:11px;fill:#a9bac5">km/h</text>
+  <text id="gear" x="100" y="155" style="font-size:17px;fill:#7fd0ff">P</text><text id="odo" x="100" y="174" style="font-size:11px;fill:#a9bac5">0.0</text>
 </svg>
 <div id="pad"><button data-k="l" style="left:16px" aria-label="左へ">左</button><button data-k="r" style="left:98px" aria-label="右へ">右</button><button data-k="brake" style="right:98px" aria-label="ブレーキ">減速</button><button data-k="gas" style="right:16px;background:var(--red)" aria-label="アクセル">加速</button></div>
 <div id="intro">
   <h1>幕張本郷ドライブ</h1>
-  <p>実際の地図から起こした幕張本郷を、二色塗りのセダンで流す。</p>
+  <p>実際の地図から起こした幕張本郷を、アイボリーのソリオで走る。</p>
   <div id="prog" role="status"><span id="load">読み込み中</span><i><b id="bar" style="display:block"></b></i></div>
-  <div id="paints" role="group" aria-label="車体色"></div>
-  <button id="start" disabled>エンジン始動</button>
+  <button id="start" disabled>出発する</button>
   <dl><dt>W A S D / 矢印</dt><dd>アクセル、ブレーキ・後退、ハンドル</dd><dt>スペース</dt><dd>サイドブレーキ</dd><dt>ドラッグ / ホイール</dt><dd>見回す、寄る・引く</dd><dt>C / T / H</dt><dd>視点、時間帯、クラクション</dd><dt>R / U / M</dt><dd>近くの道へ戻る、計器を隠す、消音</dd></dl>
   <p id="src">地図 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>、<a href="https://overturemaps.org">Overture Maps Foundation</a>、Microsoft（ODbL）、<a href="https://doi.org/10.5281/zenodo.8174931">東アジア建物データ</a>（CC BY 4.0）。地形 <a href="https://www.geospatial.jp/ckan/dataset/plateau-12100-chiba-shi-2024">国土交通省 PLATEAU 千葉市</a>（CC BY 4.0）を加工。建物の高さと外観は推定。</p>
 </div>

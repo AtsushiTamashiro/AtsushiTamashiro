@@ -13,8 +13,8 @@ from shapely import clip_by_rect
 SRC = Path(sys.argv[1]); OUT = Path(sys.argv[2])
 LA, LO = 35.6727, 140.0423
 KX, KY = 111320 * math.cos(math.radians(LA)), 110950
-X0, X1, Z0, Z1 = -950, 900, -760, 1300            # 描画する範囲
-LIM = (-760, 790, -690, 1080)                      # 走れる範囲 (x0, x1, z0, z1)
+X0, X1, Z0, Z1 = -950, 1060, -760, 1300            # 描画する範囲
+LIM = (-760, 905, -690, 1080)                      # 走れる範囲 (x0, x1, z0, z1)
 R = random.Random(1964)
 ALL = box(X0, Z0, X1, Z1)
 load = lambda t: json.load(open(SRC / f'ov_{t}.json'))['features']
@@ -124,6 +124,8 @@ def zone(limit):                                    # 桁下の高さが limit �
     return unary_union(o).intersection(deckU)
 low, solid = zone(1.0), zone(3.0)
 roadU = unary_union([s.buffer(r['h'], cap_style='flat' if r['c'] == 'service' else 'round') for r in roads for s in r['draw']]).buffer(.6).buffer(-.6).intersection(ALL).difference(low)
+# 桁下の低い所では、並走する側道の上に橋の歩道と擁壁を張り出させない
+dwalk = unary_union(parts(dwalk.difference(roadU.buffer(.4).intersection(zone(3.6))), mn=3)); rall = unary_union([rdeck, dwalk]); deckU = unary_union([rall, mdeck]); solid = unary_union(parts(solid.intersection(deckU).difference(roadU.buffer(.3)), mn=.5))
 walkU = unary_union([s.buffer(r['h'] + 2.6) for r in big for s in r['draw']]).intersection(ALL).difference(unary_union([roadU, low, motoG, railU]))
 motoG = motoG.difference(unary_union([roadU, low]))
 surf = unary_union([roadU, walkU]); railG = railU.difference(unary_union([surf, motoG, low]))
@@ -244,7 +246,7 @@ for i, c in enumerate(cl):
     for s in signals:
         if s['i'] == i: dd = abs(s['ang'] - axis[0]) % 180; s['p'] = 0 if min(dd, 180 - dd) < 45 else 1
 from shapely.prepared import prep
-prd = prep(roadU.buffer(.4)); S = []
+prd = prep(unary_union([roadU, rdeck]).buffer(.4)); S = []
 for s in signals:
     ux, uz = s['u']; lx, lz = uz, -ux                 # 進行方向の左
     for far in (2 * s['R'] - 3, 2 * s['R'] - 8, s['R'] + 6, s['R']):
@@ -411,7 +413,9 @@ rl = lambda l: [[round(x, 1), round(z, 1)] for x, z in l.coords]
 fence = [rl(l) for l in parts(linemerge(parts(railG.boundary.difference(unary_union([motoG.buffer(.5), low.buffer(.5)])), 'LineString', .5)).simplify(.15), 'LineString', .8)]
 cutE = [rl(l) for l in parts(linemerge(parts(motoG.boundary.difference(unary_union([ALL.exterior.buffer(1), roadU.buffer(.2), mdeck.buffer(.6)])), 'LineString', .5)).simplify(.12), 'LineString', .8)]
 gsurf = unary_union([roadU, walkU]).buffer(.7)
-deckE = [rl(l) for l in parts(linemerge(parts(rall.boundary.difference(unary_union([gsurf.intersection(low.buffer(2)), ALL.exterior.buffer(1)])), 'LineString', .3)).simplify(.1), 'LineString', .8)]
+# 橋が地面の道へつながる端では、車道をふさぐ高欄を置かない
+ends = unary_union([Point(q).buffer(14) for l, *_ in prof for q in (l.coords[0], l.coords[-1])]).intersection(low.buffer(2)).intersection(unary_union([s.buffer(r['h'] + .2) for r in roads for s in r['draw'] + r['deck']]).buffer(1.2).buffer(-1.4))
+deckE = [rl(l) for l in parts(linemerge(parts(rall.boundary.difference(unary_union([gsurf.intersection(low.buffer(2)), ends, ALL.exterior.buffer(1)])), 'LineString', .3)).simplify(.1), 'LineString', .8)]
 mdeckE = [rl(l) for l in parts(linemerge(parts(mdeck.boundary.difference(motoG.buffer(.7)), 'LineString', .3)).simplify(.1), 'LineString', .8)]
 solidE = [rl(l) for l in parts(solid.boundary.simplify(.1), 'LineString', .8)]
 # 橋脚: 線路・道路・高速の上は避ける

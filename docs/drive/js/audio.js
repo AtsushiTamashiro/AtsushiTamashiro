@@ -1,4 +1,4 @@
-// 音はすべて合成: エンジン、風、スキール、クラクション
+// 音はすべて合成: エンジン、モーター、風、スキール、クラクション
 export class Sound {
   constructor() { this.on = true; }
   start() {
@@ -12,11 +12,11 @@ export class Sound {
     this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.Q.value = 1.4; const ws = c.createWaveShaper(); ws.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 2.4)); this.eg = c.createGain(); this.eg.gain.value = 0;
     this.o.connect(ws); this.o2.connect(ws); ws.connect(this.lp).connect(this.eg).connect(this.out); this.o.start(); this.o2.start();
     this.wind = noise('bandpass', 500, .5); this.road = noise('lowpass', 220, .3); this.sq = noise('bandpass', 1500, 9); this.city = noise('lowpass', 160, .2); this.city.g.gain.value = .10;
-    this.hg = c.createGain(); this.hg.gain.value = 0; for (const f of [392, 494]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const b = c.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = 1300; b.Q.value = .8; o.connect(b).connect(this.hg); o.start(); } this.hg.connect(this.out); this.thud = noise('lowpass', 170, 1);
+    this.hg = c.createGain(); this.hg.gain.value = 0; for (const f of [415, 523]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const b = c.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = 1300; b.Q.value = .8; o.connect(b).connect(this.hg); o.start(); } this.hg.connect(this.out); this.thud = noise('lowpass', 170, 1);
   }
   update(rpm, load, v, slip, horn) {
     if (!this.c) return; const t = this.c.currentTime, s = (p, x, k = .05) => p.setTargetAtTime(x, t, k); const f = rpm / 60 / 2;
-    s(this.o.frequency, f, .03); s(this.o2.frequency, f * 2, .03); s(this.lp.frequency, 260 + rpm * .17 + load * 900); s(this.eg.gain, .10 + load * .13 + rpm / 60000);
+    s(this.o.frequency, f, .03); s(this.o2.frequency, f * 2, .03); s(this.lp.frequency, 180 + rpm * .10 + load * 420); s(this.eg.gain, (rpm > 300 ? 1 : rpm / 300) * (.045 + load * .08 + rpm / 70000));
     s(this.wind.g.gain, Math.min(.22, v * v * .00022)); s(this.wind.b.frequency, 350 + v * 22); s(this.road.g.gain, Math.min(.5, v * .018)); s(this.sq.g.gain, slip * .22); s(this.hg.gain, horn ? .16 : 0, .012); s(this.out.gain, this.on ? .5 : 0, .02);
   }
   hit(k) { if (!this.c) return; const g = this.thud.g.gain, t = this.c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(Math.min(1.6, k * .25), t); g.exponentialRampToValueAtTime(.001, t + .3); }
