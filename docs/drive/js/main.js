@@ -89,12 +89,18 @@ async function boot(saved) {
   let near = []; let nearT = 0;
   function hitTest() {
     if (--nearT < 0) { nearT = 8; near = collide.near(S.x, S.z, 8, S.y); }
+    const was = S.ok && Math.hypot(S.ok[0] - S.x, S.ok[1] - S.z) < 3 ? S.ok : null;
     const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw);
     const push = (nx, nz, d, o, soft) => { S.x += nx * d; S.z += nz * d; const vn = S.vx * nx + S.vz * nz; if (vn < 0) { const k = 1.25; S.vx -= vn * nx * k; S.vz -= vn * nz * k; const t = 1 - Math.min(.35, -vn * .02); S.vx *= t; S.vz *= t; S.yaw += clamp((fx * nz - fz * nx) * o * -vn * (soft ? .006 : .010), -.12, .12); S.vp += -vn * .03; S.vr += -vn * .02 * Math.sign(o); if (vn < -1.2) { sound.hit(-vn); shake = Math.min(1, -vn * .06); } } };
     for (const o of [1.17, 0, -1.17]) { const x = () => S.x + fx * o, z = () => S.z + fz * o, r = .78;
       for (const b of near) { let px = b.x, pz = b.z, q = r + (b.r || .1); if (!b.r) { const ex = b.bx - b.ax, ez = b.bz - b.az, k = clamp(((x() - b.ax) * ex + (z() - b.az) * ez) / (ex * ex + ez * ez), 0, 1); px = b.ax + ex * k; pz = b.az + ez * k; } const dx = x() - px, dz = z() - pz, d = Math.hypot(dx, dz); if (d < q && d > 0) push(dx / d, dz / d, q - d, o, b.h < 2); }
       for (const k of traffic.cars) if (Math.abs(k.y - S.y) < 2.5) for (const e of [1.35, 0, -1.35]) { const dx = x() - (k.x - Math.sin(k.yaw) * e), dz = z() - (k.z - Math.cos(k.yaw) * e), d = Math.hypot(dx, dz); if (d < 1.56 && d > 0) { push(dx / d, dz / d, 1.56 - d, o); k.v *= .6; } }
 const [ax, bx, az, bz] = D.lim, g = .4; if (x() < ax + g) push(1, 0, ax + g - x(), o); if (x() > bx - g) push(-1, 0, x() - bx + g, o); if (z() < az + g) push(0, 1, az + g - z(), o); if (z() > bz - g) push(0, -1, z() - bz + g, o); }
+    // 隙間に挟まれて壁をすり抜けそうなら、直前の位置へ戻す
+    if (was) { const c0 = -Math.sin(was[2]), s0 = -Math.cos(was[2]), c1 = -Math.sin(S.yaw), s1 = -Math.cos(S.yaw), side = (a, b, c, d, e, f) => (c - a) * (f - b) - (d - b) * (e - a);
+      const cross = [1.17, 0, -1.17].some((o) => { const x0 = was[0] + c0 * o, z0 = was[1] + s0 * o, x1 = S.x + c1 * o, z1 = S.z + s1 * o; return near.some((b) => !b.r && b.h >= 2 && side(b.ax, b.az, b.bx, b.bz, x0, z0) * side(b.ax, b.az, b.bx, b.bz, x1, z1) < 0 && side(x0, z0, x1, z1, b.ax, b.az) * side(x0, z0, x1, z1, b.bx, b.bz) < 0); });
+      if (cross) { [S.x, S.z, S.yaw] = was; S.vx = S.vz = S.yr = 0; } }
+    S.ok = [S.x, S.z, S.yaw];
   }
 
   // --- 入力 ---

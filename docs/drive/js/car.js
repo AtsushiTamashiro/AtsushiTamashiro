@@ -11,7 +11,7 @@ const lerp = (a, b, t) => a + (b - a) * t, cl = (x, a, b) => Math.min(b, Math.ma
 
 // L 全長の半分 / W 全幅の半分 / H 全高 / AF, AR 前後の車軸 / R タイヤ半径 / belt 窓の下端 / nose ボンネット先端の高さ
 // f0, f1 フロントガラスの下と上 / b0, b1 背面の下と上 / win 側面の窓の区切り (前から) / tw 輪距の半分
-export const SOLIO = { L: 1.895, W: .8225, H: 1.745, AF: 1.145, AR: -1.335, R: .298, tw: .715, belt: 1.0, nose: .90, f0: 1.28, f1: .56, b0: -1.835, b1: -1.70, w1: .665, win: [[1.02, .80], [.74, -.10], [-.18, -.98], [-1.05, -1.56]], black: [[.80, .74], [-.10, -.18], [-.98, -1.05]], solio: true };
+export const SOLIO = { L: 1.905, W: .8225, H: 1.745, AF: 1.135, AR: -1.345, R: .298, tw: .715, belt: 1.0, nose: .90, f0: 1.27, f1: .55, b0: -1.845, b1: -1.71, w1: .665, win: [[1.01, .79], [.73, -.11], [-.19, -.99], [-1.06, -1.57]], black: [[.79, .73], [-.11, -.19], [-.99, -1.06]], solio: true }; // 2025 年 1 月改良後の標準車 (全長 3,810 mm)
 export const TYPES = [
   { L: 1.6975, W: .7375, H: 1.79, AF: 1.27, AR: -1.19, R: .278, tw: .65, belt: 1.02, nose: .90, f0: 1.22, f1: .62, b0: -1.65, b1: -1.54, w1: .61, win: [[1.0, .78], [.72, -.18], [-.26, -1.36]], black: [[.78, .72], [-.18, -.26]], paint: [0xe9e8e3, 0x9fb8c4, 0xe5dcc8, 0x2b2d30, 0xa9483c] },
   { L: 2.0, W: .8475, H: 1.5, AF: 1.23, AR: -1.32, R: .30, tw: .74, belt: .93, nose: .76, f0: 1.02, f1: .22, b0: -1.90, b1: -1.36, w1: .62, win: [[.62, -.18], [-.26, -1.02], [-1.08, -1.42]], black: [[-.18, -.26], [-1.02, -1.08]], paint: [0xc4c7c9, 0xeceae5, 0x1c3f70, 0x232528, 0x8e1c1c] },
@@ -114,8 +114,12 @@ export function carGeometry(P = SOLIO, simple = false) {
   for (const t of [.24, .50]) { const c = X.at(wrap(t), hy - hh * .56, .006), n = X.at(wrap(t), hy - hh * .56, .03), a = Math.atan2(n[1] - c[1], n[0] - c[0]), r = hh * .29; for (const m of [-1, 1]) { const put = (g) => g.rotateX(-PI / 2).rotateY(-m * a).translate(m * c[1], c[2], -c[0]); chrome.push(put(lathe([[r * 1.22, 0], [r * 1.2, .014], [r, .012], [r * .92, .002]], 26))); head.push(put(lathe([[r * .92, .003], [r * .7, .012], [r * .35, .018], [0, .02]], 22))); } }
   const gz = zi - .012, gy0 = hy - hh - .035, gy1 = hy - .004; // グリル
   dark.push(...both(patch(X.F, 0, gz, gy0, gy1, .003, 14, 5)));
-  const bar = (y, r, z1, d) => { const p = []; for (let i = -14; i <= 14; i++) { const z = z1 * i / 14, q = X.F(Math.abs(z), y, d); p.push([q[0], Math.sign(z) * q[1], y]); } return tube(p, r, 60, false, 8); };
-  for (let i = 0; i < 4; i++) chrome.push(bar(lerp(gy0 + .035, gy1 - .012, i / 3), lo ? .006 : .0075, gz - .006, .010)); chrome.push(bar(gy0, .014, gz + .02, .010));
+  const bar = (y, r, z1, d) => { const p = []; for (let i = -14; i <= 14; i++) { const z = z1 * i / 14, q = X.F(Math.abs(z), y, d * (1 - .9 * Math.pow(Math.abs(i) / 14, 6))); p.push([q[0], Math.sign(z) * q[1], y]); } return tube(p, r, 60, false, 8); };
+  if (P.solio) { // 横いっぱいに広がるメッキの格子: 灯火の間から下へ続き、灯火の下では外側まで伸びて下の開口部につながる
+    const gl = .545, zo2 = W * .80; dark.push(...both(patch(X.F, 0, zo2, (u) => gl + .05 * sm(.8, 1, u), gy0 + .012, .003, 18, 3)));
+    for (let i = 0; i < 4; i++) chrome.push(bar(lerp(gy0 + .045, gy1 - .012, i / 3), .0095, gz - .006, .011));
+    chrome.push(bar(gy0 + .004, .012, zo2 + .035, .012), bar(lerp(gl, gy0, .5), .0095, zo2 + .005, .011), bar(gl, .013, zo2 - .03, .012));
+  } else { for (let i = 0; i < 4; i++) chrome.push(bar(lerp(gy0 + .035, gy1 - .012, i / 3), lo ? .006 : .0075, gz - .006, .010)); chrome.push(bar(gy0, .014, gz + .02, .010)); }
   dark.push(...both(patch(X.F, 0, W * .74, .245, .375, .003, 14, 4))); for (const y of [.29, .33]) black.push(bar(y, .006, W * .72, .009)); chrome.push(bar(.385, .006, W * .74, .006));
   for (const m of [-1, 1]) { const q = X.F(W * .74, .435, .002); const g = new THREE.CylinderGeometry(.036, .036, .012, 16).rotateX(PI / 2); dark.push(g.clone().scale(1.5, 1.5, 1).translate(m * q[1], q[2], -q[0])); chrome.push(g.translate(m * q[1], q[2], -q[0] - .005)); }
   if (P.solio) { // 車名のしるし

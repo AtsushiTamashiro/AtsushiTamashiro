@@ -46,6 +46,7 @@ void facade(){
   float lay=hs?5.:st<.5?${LAYER.concrete}.:(st<1.5?(h11(seed*3.1)<.5?${LAYER.tile}.:(h11(seed*3.7)<.2?${LAYER.brick}.:${LAYER.stucco}.)):(st<2.5?${LAYER.stucco}.:(h11(seed*5.3)<.5?${LAYER.tile}.:${LAYER.concrete}.)));
   float sc=lay==2.?1.2:(lay==3.?1.7:(lay==1.?3.6:2.4)); vec4 tx=texture(uTex,vec3(p/sc,lay));
   float grime=fbm(vec2(p.x*1.3,p.y*.12)+seed*7.), under=shop?0.:smoothstep(.9,.0,abs(q.y-r.y+.45))*step(q.y,r.y)*step(r.x,q.x)*step(q.x,r.z);
+  if(vColor.r>1.){ grime=mix(grime,.85,.75); under*=.3; } // 塗りたての白壁
   gAlb=vColor*tx.b*mix(.72,1.12,grime)*(1.-.28*under*fbm(p*vec2(7.,.5)))*mix(.72,1.,smoothstep(0.,1.6,p.y))*mix(.75,1.,smoothstep(0.,3.,H-p.y+grime));
   if(hs){ if(h11(seed*7.7)<.6){ float sd=fract(p.y/.31); gAlb*=mix(.78,1.,smoothstep(0.,.10+fw.y*3.,sd)); } if(p.y<gh) gAlb=vec3(.36,.35,.33)*tx.b; }
   vec2 tn=(tx.rg*2.-1.)*exp(-max(fw.x,fw.y)*8.); gNrm=normalize(Nn+T*tn.x*.9+vec3(0,1,0)*tn.y*.9); gRgh=tx.a; gMet=0.; gEmi=vec3(0);

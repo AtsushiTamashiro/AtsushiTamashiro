@@ -102,7 +102,7 @@ const ROOF = [[.15, .15, .16], [.21, .21, .225], [.20, .16, .14], [.12, .14, .18
 // data/start.json は任意: { name, label, at: [x, z, 向き], bld: [x, z], floors }。あれば出発地にし、近くの建物に名札をつける
 export async function loadTown() {
   const [r, s] = await Promise.all([fetch('data/hongo.json'), fetch('data/start.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)]); if (!r.ok) throw new Error('地図データ ' + r.status); const D = await r.json();
-  if (s?.at) { D.start = s; if (s.bld) { const d = (b) => Math.hypot(b.r.reduce((t, p) => t + p[0], 0) / b.r.length - s.bld[0], b.r.reduce((t, p) => t + p[1], 0) / b.r.length - s.bld[1]); let k = 0; D.bld.forEach((b, i) => { if (d(b) < d(D.bld[k])) k = i; }); if (s.floors) D.bld[k].f = s.floors; D.bld[k].t = 2; D.places.push([s.name, s.at[0], s.at[1], k]); } }
+  if (s?.at) { D.start = s; if (s.bld) { const d = (b) => Math.hypot(b.r.reduce((t, p) => t + p[0], 0) / b.r.length - s.bld[0], b.r.reduce((t, p) => t + p[1], 0) / b.r.length - s.bld[1]); let k = 0; D.bld.forEach((b, i) => { if (d(b) < d(D.bld[k])) k = i; }); if (s.floors) D.bld[k].f = s.floors; D.bld[k].t = 2; D.bld[k].c = s.col; D.places.push([s.name, s.at[0], s.at[1], k]); } }
   return D;
 }
 
@@ -183,7 +183,7 @@ export function buildTown(scene, D, q, aniso) {
     const cx = ring.reduce((s, p) => s + p[0], 0) / n, cz = ring.reduce((s, p) => s + p[1], 0) / n, seed = ++nb * 1.37;
     const edges = ring.map((a, i) => { const b = ring[(i + 1) % n], w = Math.hypot(b[0] - a[0], b[1] - a[1]) || .01; return { a, w, dx: (b[0] - a[0]) / w, dz: (b[1] - a[1]) / w, b }; });
     const gs = ring.map(([x, z]) => gy(x, z)), lo = Math.min(...gs), by = Math.max(lo, gs.reduce((s, v) => s + v, 0) / n - .5) - .08; // 建物の床の高さ
-    if (B.b === 0 || B.s === 'S') for (const e of edges) collide.seg(e.a[0], e.a[1], e.b[0], e.b[1], B.s === 'C' ? 2.2 : 9, by);
+    if (B.b === 0 || B.s === 'S') for (const e of edges) collide.seg(e.a[0], e.a[1], e.b[0], e.b[1], B.s === 'C' ? 2.2 : 13, by - 4);
     if (by - lo > .05) for (const e of edges) if (e.w > .1) get('misc', cx, cz).at(e.a[0], e.a[1], e.dx, e.dz, by).quad([0, lo - by - .3, 0], [e.w, lo - by - .3, 0], [e.w, .02, 0], [0, .02, 0], [0, 0, 1], [.5, .49, .47]);
     const cap = (y, t, name = 'misc', col = [.32, .31, .3]) => { const f = THREE.ShapeUtils.triangulateShape(ring.map(([x, z]) => new THREE.Vector2(x, z)), []), b = get(name, cx, cz), o = b.p.length / 3; for (const [x, z] of ring) { b.p.push(x, y + by, z); b.n.push(0, t, 0); b.c.push(...col); b.uv.push(0, 0); } for (const k of f) b.idx.push(o + k[0], o + k[1], o + k[2]); };
     const band = (y0, y1, w, col) => { for (const e of edges) if (e.w > .3) get('misc', cx, cz).at(e.a[0], e.a[1], e.dx, e.dz, by).box(e.w / 2, (y0 + y1) / 2, 0, e.w + w, y1 - y0, w, col, 63); };
@@ -192,7 +192,7 @@ export function buildTown(scene, D, q, aniso) {
       for (const e of edges) for (let t = Math.min(1, e.w / 2); t < e.w; t += 7) get('misc', cx, cz).at(e.a[0], e.a[1], e.dx, e.dz, by).box(t, y / 2, -.4, .16, y, .16, [.6, .62, .62], 51); continue;
     }
     const st = B.t ?? (B.s === 'H' ? 4 : B.s === 'S' ? 3 : B.f > 9 ? 2 : B.s === 'a' ? pick([2, 2, 2, 1, 3]) : pick([0, 1, 1, 2, 3, 3]));
-    const fh = st === 4 ? 2.85 : st === 2 ? 2.95 : 3.4, shop = B.s === 's', gh = st === 4 ? .42 : shop ? (st === 0 ? 5 : 4.2) : .4, tint = pick(TINT[st]).map((c) => c * rr(.86, 1.06)), bay = st === 0 ? rr(1.3, 1.9) : st === 1 ? rr(2.2, 3.1) : st === 2 ? rr(3.4, 4.4) : st === 4 ? rr(2.7, 3.6) : rr(3, 4);
+    const fh = st === 4 ? 2.85 : st === 2 ? 2.95 : 3.4, shop = B.s === 's', gh = st === 4 ? .42 : shop ? (st === 0 ? 5 : 4.2) : .4, tint = B.c ?? pick(TINT[st]).map((c) => c * rr(.86, 1.06)), bay = st === 0 ? rr(1.3, 1.9) : st === 1 ? rr(2.2, 3.1) : st === 2 ? rr(3.4, 4.4) : st === 4 ? rr(2.7, 3.6) : rr(3, 4);
     const base = 0, h = B.s === 'S' ? 13.4 : gh + (shop ? B.f - 1 : B.f) * fh + (st === 4 ? .15 : 1.1), top = base + h, c1 = tint.map((c) => c * .82);
     const W = get('wall', cx, cz);
     for (const e of edges) { const w = e.w; W.at(e.a[0], e.a[1], e.dx, e.dz, by).quad([0, base, 0], [w, base, 0], [w, top, 0], [0, top, 0], [0, 0, 1], tint, undefined, { aF: [[0, 0, w, h], [w, 0, w, h], [w, h, w, h], [0, h, w, h]], aS_: [seed, w < 2.1 ? 5 : st, bay, shop ? fh : -fh] }); }
