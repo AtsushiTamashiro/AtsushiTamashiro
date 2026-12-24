@@ -6,9 +6,9 @@ const col = (r, g, b, k = 1) => new THREE.Color(r * k, g * k, b * k);
 const dir = (el, az) => { const e = el * Math.PI / 180, a = az * Math.PI / 180; return new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); };
 
 export const TIMES = {
-  day: { sun: dir(46, 24), sunCol: col(1, .93, .82, 4.6), zen: col(.10, .24, .58), hor: col(.58, .72, .88), glow: col(1, .9, .7, .5), cloud: col(1, 1, 1, 1.25), shade: col(.42, .5, .62), cover: .5, fog: col(.55, .67, .8), fogSun: col(.5, .4, .25), dens: .0012, env: 1.45, lit: .3, glowK: .55, lamp: 0, sign: .35, exp: .9, head: 0, disc: 90 },
-  dusk: { sun: dir(8.5, 5), sunCol: col(1, .52, .22, 6.2), zen: col(.085, .16, .36), hor: col(.95, .47, .22), glow: col(1.0, .42, .12, 2.6), cloud: col(1.5, .66, .34, 1.15), shade: col(.20, .19, .30), cover: .56, fog: col(.42, .29, .27), fogSun: col(.95, .40, .13), dens: .0019, env: 1.7, lit: .5, glowK: 1.25, lamp: 62, sign: 1.0, exp: 1.0, head: 260, disc: 160 },
-  night: { sun: dir(35, -30), sunCol: col(.35, .5, .9, .22), zen: col(.006, .010, .026), hor: col(.052, .044, .062), glow: col(.05, .07, .12, .3), cloud: col(.05, .048, .06), shade: col(.022, .021, .03), cover: .5, fog: col(.034, .030, .042), fogSun: col(0, 0, 0), dens: .0028, env: 1.6, lit: .62, glowK: 1.15, lamp: 88, sign: 1.15, exp: 1.45, head: 420, disc: 4 },
+  day: { sun: dir(41, 165), sunCol: col(1, .93, .82, 4.6), zen: col(.10, .24, .58), hor: col(.58, .72, .88), glow: col(1, .9, .7, .5), cloud: col(1, 1, 1, 1.25), shade: col(.42, .5, .62), cover: .5, fog: col(.55, .67, .8), fogSun: col(.5, .4, .25), dens: .0012, env: 1.45, lit: .3, glowK: .55, lamp: 0, sign: .35, exp: .9, head: 0, disc: 90 },
+  dusk: { sun: dir(9, 231), sunCol: col(1, .52, .22, 6.2), zen: col(.085, .16, .36), hor: col(.95, .47, .22), glow: col(1.0, .42, .12, 2.6), cloud: col(1.5, .66, .34, 1.15), shade: col(.20, .19, .30), cover: .56, fog: col(.42, .29, .27), fogSun: col(.95, .40, .13), dens: .0019, env: 1.7, lit: .5, glowK: 1.25, lamp: 62, sign: 1.0, exp: 1.0, head: 260, disc: 160 },
+  night: { sun: dir(38, 130), sunCol: col(.35, .5, .9, .22), zen: col(.006, .010, .026), hor: col(.052, .044, .062), glow: col(.05, .07, .12, .3), cloud: col(.05, .048, .06), shade: col(.022, .021, .03), cover: .5, fog: col(.034, .030, .042), fogSun: col(0, 0, 0), dens: .0028, env: 1.6, lit: .62, glowK: 1.15, lamp: 88, sign: 1.15, exp: 1.45, head: 420, disc: 4 },
 };
 
 export function makeSky(renderer, size) {

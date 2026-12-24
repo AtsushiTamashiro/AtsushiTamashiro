@@ -13,6 +13,9 @@ export const uvVend = (i) => rect((i % 3) * 128, 1792, 128, 256);
 export const uv40 = () => rect(384, 1792, 128, 256);
 export const uvHole = () => rect(512, 1792, 256, 256);
 export const uvPlate = () => rect(768, 1792, 256, 128);
+export const uvStation = () => rect(1100, 1792, 512, 128);
+export const uvStreet = () => rect(1100, 1920, 512, 128);
+export const uvStop = () => rect(1640, 1792, 128, 256);
 export const uvBlack = () => rect(1032, 1800, 8, 8);
 function rect(x, y, w, h) { const a = 1.5, s = 2048; return [(x + a) / s, 1 - (y + h - a) / s, (x + w - a) / s, 1 - (y + h - a) / s, (x + w - a) / s, 1 - (y + a) / s, (x + a) / s, 1 - (y + a) / s]; }
 
@@ -51,6 +54,9 @@ export function makeSigns(aniso) {
   // ナンバープレート
   g.fillStyle = '#f4f4ee'; g.fillRect(768, 1792, 256, 128); g.fillStyle = '#14532d'; g.font = `700 30px ${G}`; g.fillText('東都 55', 896, 1816); g.font = '700 66px Arial,sans-serif'; g.fillText('19-64', 912, 1874); g.font = `700 30px ${G}`; g.fillText('れ', 790, 1874);
   g.fillStyle = '#0a0a0a'; g.fillRect(1024, 1792, 32, 32);
+  g.fillStyle = '#f5f5f0'; g.fillRect(1100, 1792, 512, 128); g.fillStyle = '#1b2f55'; g.font = `700 74px ${G}`; g.fillText('幕張本郷駅', 1356, 1848, 470); g.font = '600 24px Arial,sans-serif'; g.fillText('Makuharihongo Station', 1356, 1902);
+  g.fillStyle = '#0c3f94'; g.fillRect(1100, 1920, 512, 128); g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeRect(1108, 1928, 496, 112); g.fillStyle = '#fff'; g.font = `700 66px ${G}`; g.fillText('本郷並木通り', 1356, 1974, 450); g.font = '600 24px Arial,sans-serif'; g.fillText('Hongo Namiki dori', 1356, 2022);
+  g.clearRect(1640, 1792, 128, 256); g.fillStyle = '#e8e6df'; g.font = `800 84px ${G}`; ['止', 'ま', 'れ'].forEach((k, i) => g.fillText(k, 1704, 1836 + i * 84, 118));
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t;
 }
 

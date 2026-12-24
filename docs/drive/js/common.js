@@ -1,13 +1,6 @@
 // 全モジュール共通: 街の寸法、共有ユニフォーム、霧と街灯のシェーダー差し替え
 import * as THREE from 'three';
 
-export const P = 84;          // 道路の間隔 (m)
-export const RH = 7;          // 車道の半幅
-export const N = 2;           // 道路は -N..N の 5 本 × 5 本
-export const EDGE = P * N;    // 外周道路の中心
-export const LAND = 30.5;     // 街区の建物用地の半幅
-export const LAMP = 28;       // 街灯の間隔
-
 export function rng(seed) {
   let a = seed >>> 0;
   return () => {
@@ -33,6 +26,8 @@ export const U = {
   uCube: { value: null },
   uRef: { value: null },
   uRefOn: { value: 0 },
+  uLampMap: { value: null },
+  uArea: { value: new THREE.Vector4() }, // x0, z0, 1/幅, 1/奥行
   uRes: { value: new THREE.Vector2(1, 1) },
 };
 
@@ -60,21 +55,12 @@ uniform vec3 uFogSun, uSunDir;
 #endif
 #ifdef CITY
 uniform vec3 uLamp;
-float lamp1(vec3 d, vec3 n){
-  float r2 = dot(d,d); vec3 l = d*inversesqrt(r2);
-  return max(dot(n,l)*.85+.15,0.)*smoothstep(.12,.8,l.y)/(r2+3.);
-}
+uniform sampler2D uLampMap; uniform vec4 uArea;
+// 街灯は上空から見た照度マップで与える (R: 街灯, G: 店先の明かり)
 vec3 cityLamps(vec3 w, vec3 n){
   if(uLamp.r<=0.) return vec3(0);
-  float s=0.;
-  vec2 c = clamp(floor(w.xz/${P}.+.5),-${N}.,${N}.)*${P}.;
-  vec2 k = floor((w.xz-14.)/${LAMP}.)*${LAMP}.+14.;
-  for(int i=0;i<2;i++) for(int j=0;j<2;j++){
-    float o=float(i)*11.2-5.6, q=float(j)*${LAMP}.;
-    s+=lamp1(vec3(c.x+o-w.x,7.7-w.y,k.y+q-w.z),n);
-    s+=lamp1(vec3(k.x+q-w.x,7.7-w.y,c.y+o-w.z),n);
-  }
-  return uLamp*s;
+  float v=texture2D(uLampMap,(w.xz+n.xz*1.3-uArea.xy)*uArea.zw).r;
+  return uLamp*.036*v*mix(.42,1.,max(n.y,0.))*smoothstep(9.,4.5,w.y)*step(-1.,w.y);
 }
 #endif`;
 C.fog_fragment = `#ifdef USE_FOG
@@ -109,8 +95,11 @@ export function std(params, patch = {}, Type = THREE.MeshStandardMaterial) {
 
 // 頂点を貯めて 1 つのメッシュにまとめる
 export class Builder {
-  constructor(extra = {}) { this.p = []; this.n = []; this.c = []; this.uv = []; this.idx = []; this.extra = extra; this.x = {}; for (const k in extra) this.x[k] = []; }
+  constructor(extra = {}) { this.p = []; this.n = []; this.c = []; this.uv = []; this.idx = []; this.extra = extra; this.rot = null; this.x = {}; for (const k in extra) this.x[k] = []; }
+  // rot = [ox, oz, dx, dz]: 以後の座標を、原点 o・x 軸 (dx, dz)・z 軸 (-dz, dx) の局所座標とみなす
+  at(ox, oz, dx, dz) { this.rot = [ox, oz, dx, dz]; return this; }
   quad(a, b, c, d, n, col = [1, 1, 1], uv = [0, 0, 1, 0, 1, 1, 0, 1], ex = {}) {
+    if (this.rot) { const [ox, oz, dx, dz] = this.rot, t = (p) => [ox + dx * p[0] - dz * p[2], p[1], oz + dz * p[0] + dx * p[2]]; a = t(a); b = t(b); c = t(c); d = t(d); n = [dx * n[0] - dz * n[2], n[1], dz * n[0] + dx * n[2]]; }
     const i = this.p.length / 3;
     this.p.push(...a, ...b, ...c, ...d);
     for (let k = 0; k < 4; k++) { this.n.push(...n); this.c.push(...col); }

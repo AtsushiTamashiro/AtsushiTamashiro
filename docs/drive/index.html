@@ -2,8 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>昭和シティドライブ</title>
-<meta name="claude:search" content="A photorealistic 3D city driving simulator that runs in the browser. You drive a two-tone 1960s-style retro sedan in third person through a small Japanese city after rain, with wet reflective roads, neon shop signs, ginkgo trees, traffic and signals, at day, dusk or night. Similar to a free-roam driving game or open-world car sandbox. Interface in Japanese.">
+<title>幕張本郷ドライブ</title>
+<meta name="claude:search" content="A photorealistic 3D city driving simulator that runs in the browser. You drive a two-tone 1960s-style retro sedan in third person through Makuhari-Hongo in Chiba, rebuilt from open map data, with its station, railway cutting, houses, wet reflective roads, ginkgo trees, traffic and signals, at day, dusk or night. Similar to a free-roam driving game or open-world car sandbox. Interface in Japanese.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
 <style>
@@ -28,6 +28,7 @@ h1{font:400 clamp(34px,5.6vw,62px)/1.05 "Dela Gothic One","Hiragino Kaku Gothic 
 #paints button{width:44px;padding:6px}#paints button::before{content:"";display:block;width:32px;height:32px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px rgba(244,234,210,.35)}#paints [aria-pressed=true]::before{box-shadow:0 0 0 3px var(--cream)}
 dl{display:grid;grid-template-columns:auto 1fr;gap:3px 16px;margin:22px 0 0;font-size:14px;text-shadow:0 1px 8px rgba(0,0,0,.7)}dt{font-weight:700}dd{margin:0}
 .touch dl{display:none}
+#src{margin:16px 0 0;font-size:13px;opacity:.85}#src a{color:inherit}
 .play #intro{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
 #top{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:none;flex-wrap:wrap;justify-content:flex-end;gap:6px;font-size:14px;max-width:calc(100% - 24px)}
 .ready #top{display:flex}
@@ -67,12 +68,13 @@ select option{background:#17140f;color:var(--cream)}
 </svg>
 <div id="pad"><button data-k="l" style="left:16px" aria-label="左へ">左</button><button data-k="r" style="left:98px" aria-label="右へ">右</button><button data-k="brake" style="right:98px" aria-label="ブレーキ">減速</button><button data-k="gas" style="right:16px;background:var(--red)" aria-label="アクセル">加速</button></div>
 <div id="intro">
-  <h1>昭和シティドライブ</h1>
-  <p>雨上がりの街を、二色塗りのセダンで流す。</p>
+  <h1>幕張本郷ドライブ</h1>
+  <p>実際の地図から起こした幕張本郷を、二色塗りのセダンで流す。</p>
   <div id="prog" role="status"><span id="load">読み込み中</span><i><b id="bar" style="display:block"></b></i></div>
   <div id="paints" role="group" aria-label="車体色"></div>
   <button id="start" disabled>エンジン始動</button>
   <dl><dt>W A S D / 矢印</dt><dd>アクセル、ブレーキ・後退、ハンドル</dd><dt>スペース</dt><dd>サイドブレーキ</dd><dt>ドラッグ / ホイール</dt><dd>見回す、寄る・引く</dd><dt>C / T / H</dt><dd>視点、時間帯、クラクション</dd><dt>R / U / M</dt><dd>出発点へ戻る、計器を隠す、消音</dd></dl>
+  <p id="src">地図 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>、<a href="https://overturemaps.org">Overture Maps Foundation</a>、Microsoft（ODbL）、<a href="https://doi.org/10.5281/zenodo.8174931">東アジア建物データ</a>（CC BY 4.0）。建物の高さと外観は推定。</p>
 </div>
 <script type="module" src="js/main.js" onerror="document.body.classList.add('failed');document.getElementById('load').textContent='3D ライブラリを読み込めませんでした。通信環境を確認して、再読み込みしてください。'"></script>
 </body>
