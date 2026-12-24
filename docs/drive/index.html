@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>幕張本郷ドライブ</title>
-<meta name="claude:search" content="A photorealistic 3D city driving simulator that runs in the browser. You drive a two-tone 1960s-style retro sedan in third person through Makuhari-Hongo in Chiba, rebuilt from open map data, with its station, railway cutting, houses, wet reflective roads, ginkgo trees, traffic and signals, at day, dusk or night. Similar to a free-roam driving game or open-world car sandbox. Interface in Japanese.">
+<meta name="claude:search" content="A photorealistic 3D city driving simulator that runs in the browser. You drive a two-tone 1960s-style retro sedan in third person through Makuhari-Hongo in Chiba, rebuilt from open map data, with its station, railway overpass, real terrain, seaside district, houses, wet reflective roads, ginkgo trees, traffic and signals, at day, dusk or night. Similar to a free-roam driving game or open-world car sandbox. Interface in Japanese.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
 <style>
@@ -39,12 +39,15 @@ select option{background:#17140f;color:var(--cream)}
 #gauge{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:clamp(136px,17vw,212px);display:none;filter:drop-shadow(0 6px 18px rgba(0,0,0,.45))}
 #map{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));width:132px;height:132px;background:var(--panel);border-radius:4px;display:none}
 .play #gauge,.play #map{display:block}
+#way{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 138px);background:var(--panel);border-radius:4px;padding:6px 12px;font-size:14px;max-width:min(260px,60vw)}#way[hidden],body:not(.play) #way{display:none}#dest{max-width:170px}
 #gauge text{font:700 13px "Zen Kaku Gothic New",sans-serif;text-anchor:middle;fill:#2a241b}#ticks line{stroke:#2a241b}
 #pad{display:none}
 .touch.play #pad{display:block}#pad button{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));width:72px;height:72px;border-radius:50%;background:var(--panel);font-weight:700;touch-action:none}
 .touch #map{bottom:auto;top:max(70px,calc(env(safe-area-inset-top) + 60px));width:96px;height:96px}
+.touch #way{bottom:auto;top:max(172px,calc(env(safe-area-inset-top) + 162px))}
 .touch #gauge{bottom:auto;top:max(70px,calc(env(safe-area-inset-top) + 60px));width:112px}
-.clean #top,.clean #gauge,.clean #map{display:none!important}
+.clean #top,.clean #gauge,.clean #map,.clean #way{display:none!important}
+@media(max-width:480px){.touch #map,.touch #gauge{top:max(120px,calc(env(safe-area-inset-top) + 110px))}.touch #way{top:max(222px,calc(env(safe-area-inset-top) + 212px))}}
 @media(max-width:860px){#intro{background:linear-gradient(0deg,rgba(15,12,9,.85),rgba(15,12,9,.3) 55%,transparent)}#stat,.touch #viewb,.touch.play #q{display:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
@@ -53,11 +56,12 @@ select option{background:#17140f;color:var(--cream)}
 <canvas id="view" aria-label="運転画面"></canvas>
 <div id="top">
   <div role="group" aria-label="時間帯"><button data-t="day">昼</button><button data-t="dusk">夕</button><button data-t="night">夜</button></div>
+  <select id="dest" aria-label="行き先"></select>
   <button id="viewb">視点</button><button id="resetb">戻る</button><button id="mute" aria-pressed="true">音 入</button>
   <select id="q" aria-label="画質"><option value="auto">画質 自動</option><option value="low">軽量</option><option value="mid">標準</option><option value="high">高画質</option></select>
   <span id="stat"><span id="qn"></span>・<span id="fps">–</span>fps</span>
 </div>
-<canvas id="map" width="264" height="264" aria-label="地図"></canvas>
+<canvas id="map" width="264" height="264" aria-label="地図"></canvas><div id="way" role="status" hidden></div>
 <svg id="gauge" viewBox="0 0 200 200" role="img" aria-label="速度計">
   <defs><radialGradient id="face" cx=".42" cy=".34" r=".8"><stop offset="0" stop-color="#fbf4e2"/><stop offset="1" stop-color="#dccfae"/></radialGradient><linearGradient id="ring" x2=".6" y2="1"><stop offset="0" stop-color="#fdfdfb"/><stop offset=".45" stop-color="#84888a"/><stop offset=".55" stop-color="#e8e9e8"/><stop offset="1" stop-color="#54585a"/></linearGradient></defs>
   <circle cx="100" cy="100" r="98" fill="url(#ring)"/><circle cx="100" cy="100" r="89" fill="url(#face)"/><g id="ticks"></g>
@@ -73,8 +77,8 @@ select option{background:#17140f;color:var(--cream)}
   <div id="prog" role="status"><span id="load">読み込み中</span><i><b id="bar" style="display:block"></b></i></div>
   <div id="paints" role="group" aria-label="車体色"></div>
   <button id="start" disabled>エンジン始動</button>
-  <dl><dt>W A S D / 矢印</dt><dd>アクセル、ブレーキ・後退、ハンドル</dd><dt>スペース</dt><dd>サイドブレーキ</dd><dt>ドラッグ / ホイール</dt><dd>見回す、寄る・引く</dd><dt>C / T / H</dt><dd>視点、時間帯、クラクション</dd><dt>R / U / M</dt><dd>出発点へ戻る、計器を隠す、消音</dd></dl>
-  <p id="src">地図 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>、<a href="https://overturemaps.org">Overture Maps Foundation</a>、Microsoft（ODbL）、<a href="https://doi.org/10.5281/zenodo.8174931">東アジア建物データ</a>（CC BY 4.0）。建物の高さと外観は推定。</p>
+  <dl><dt>W A S D / 矢印</dt><dd>アクセル、ブレーキ・後退、ハンドル</dd><dt>スペース</dt><dd>サイドブレーキ</dd><dt>ドラッグ / ホイール</dt><dd>見回す、寄る・引く</dd><dt>C / T / H</dt><dd>視点、時間帯、クラクション</dd><dt>R / U / M</dt><dd>近くの道へ戻る、計器を隠す、消音</dd></dl>
+  <p id="src">地図 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>、<a href="https://overturemaps.org">Overture Maps Foundation</a>、Microsoft（ODbL）、<a href="https://doi.org/10.5281/zenodo.8174931">東アジア建物データ</a>（CC BY 4.0）。地形 <a href="https://www.geospatial.jp/ckan/dataset/plateau-12100-chiba-shi-2024">国土交通省 PLATEAU 千葉市</a>（CC BY 4.0）を加工。建物の高さと外観は推定。</p>
 </div>
 <script type="module" src="js/main.js" onerror="document.body.classList.add('failed');document.getElementById('load').textContent='3D ライブラリを読み込めませんでした。通信環境を確認して、再読み込みしてください。'"></script>
 </body>

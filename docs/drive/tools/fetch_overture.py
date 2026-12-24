@@ -2,7 +2,7 @@ import sys,json,time,urllib.request,re,concurrent.futures as F,io
 import pyarrow.parquet as pq, pyarrow as pa, pyarrow.compute as pc
 from shapely import wkb
 B='https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/'
-W,S,E,N=140.0325,35.6660,140.0520,35.6795
+W,S,E,N=140.0245,35.6535,140.0540,35.6800
 rel,theme,typ=sys.argv[1:4]
 def get(k,a=None,b=None,suffix=None):
     r=urllib.request.Request(B+k); 

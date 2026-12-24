@@ -27,6 +27,8 @@ export const U = {
   uRef: { value: null },
   uRefOn: { value: 0 },
   uLampMap: { value: null },
+  uTop: { value: null }, // 地面 (橋の上は橋の路面) の高さ
+  uPl: { value: new THREE.Vector4(0, 1, 0, 0) }, // 路面反射の鏡の平面
   uArea: { value: new THREE.Vector4() }, // x0, z0, 1/幅, 1/奥行
   uRes: { value: new THREE.Vector2(1, 1) },
 };
@@ -55,12 +57,13 @@ uniform vec3 uFogSun, uSunDir;
 #endif
 #ifdef CITY
 uniform vec3 uLamp;
-uniform sampler2D uLampMap; uniform vec4 uArea;
+uniform sampler2D uLampMap, uTop; uniform vec4 uArea;
 // 街灯は上空から見た照度マップで与える (R: 街灯, G: 店先の明かり)
 vec3 cityLamps(vec3 w, vec3 n){
   if(uLamp.r<=0.) return vec3(0);
+  float y=w.y-texture2D(uTop,(w.xz-uArea.xy)*uArea.zw).r;
   float v=texture2D(uLampMap,(w.xz+n.xz*1.3-uArea.xy)*uArea.zw).r;
-  return uLamp*.036*v*mix(.42,1.,max(n.y,0.))*smoothstep(9.,4.5,w.y)*step(-1.,w.y);
+  return uLamp*.036*v*mix(.42,1.,max(n.y,0.))*smoothstep(9.,4.5,y)*smoothstep(-1.6,-.9,y);
 }
 #endif`;
 C.fog_fragment = `#ifdef USE_FOG
@@ -97,9 +100,9 @@ export function std(params, patch = {}, Type = THREE.MeshStandardMaterial) {
 export class Builder {
   constructor(extra = {}) { this.p = []; this.n = []; this.c = []; this.uv = []; this.idx = []; this.extra = extra; this.rot = null; this.x = {}; for (const k in extra) this.x[k] = []; }
   // rot = [ox, oz, dx, dz]: 以後の座標を、原点 o・x 軸 (dx, dz)・z 軸 (-dz, dx) の局所座標とみなす
-  at(ox, oz, dx, dz) { this.rot = [ox, oz, dx, dz]; return this; }
+  at(ox, oz, dx, dz, oy = 0) { this.rot = [ox, oz, dx, dz, oy]; return this; }
   quad(a, b, c, d, n, col = [1, 1, 1], uv = [0, 0, 1, 0, 1, 1, 0, 1], ex = {}) {
-    if (this.rot) { const [ox, oz, dx, dz] = this.rot, t = (p) => [ox + dx * p[0] - dz * p[2], p[1], oz + dz * p[0] + dx * p[2]]; a = t(a); b = t(b); c = t(c); d = t(d); n = [dx * n[0] - dz * n[2], n[1], dz * n[0] + dx * n[2]]; }
+    if (this.rot) { const [ox, oz, dx, dz, oy = 0] = this.rot, t = (p) => [ox + dx * p[0] - dz * p[2], p[1] + oy, oz + dz * p[0] + dx * p[2]]; a = t(a); b = t(b); c = t(c); d = t(d); n = [dx * n[0] - dz * n[2], n[1], dz * n[0] + dx * n[2]]; }
     const i = this.p.length / 3;
     this.p.push(...a, ...b, ...c, ...d);
     for (let k = 0; k < 4; k++) { this.n.push(...n); this.c.push(...col); }
