@@ -109,7 +109,7 @@ const [ax, bx, az, bz] = D.lim, g = .4; if (x() < ax + g) push(1, 0, ax + g - x(
   const spots = []; for (const [, l] of D.lines) for (let i = 0; i + 1 < l.length; i++) { const [x0, z0] = l[i], [x1, z1] = l[i + 1], L = Math.hypot(x1 - x0, z1 - z0); for (let t = 3; t < L - 2; t += 6) { const x = x0 + (x1 - x0) * t / L, z = z0 + (z1 - z0) * t / L; if (x > D.lim[0] + 12 && x < D.lim[1] - 12 && z > D.lim[2] + 12 && z < D.lim[3] - 12) spots.push([x, z, Math.atan2(-(x1 - x0), -(z1 - z0))]); } }
   const clearAt = ([x, z, a]) => { if (traffic.cars.some((c) => Math.hypot(c.x - x, c.z - z) < 8)) return false; for (const b of collide.near(x, z, 5, groundY(x, z))) for (const o of [-3, -1.5, 0, 1.5, 3]) { const px = x - Math.sin(a) * o, pz = z - Math.cos(a) * o; let qx = b.x, qz = b.z; if (!b.r) { const ex = b.bx - b.ax, ez = b.bz - b.az, k = clamp(((px - b.ax) * ex + (pz - b.az) * ez) / (ex * ex + ez * ez), 0, 1); qx = b.ax + ex * k; qz = b.az + ez * k; } if (Math.hypot(px - qx, pz - qz) < 1.4) return false; } return true; };
   const sound = new Sound(), reset = () => { const near = spots.map((p) => [Math.hypot(p[0] - S.x, p[1] - S.z), p]).sort((a, b) => a[0] - b[0]), hit = near.find(([, p]) => clearAt(p)); const [x, z, a] = hit ? hit[1] : AT; S.x = x; S.z = z; S.yaw = a + (Math.cos(a - S.yaw) < 0 ? Math.PI : 0); S.vx = S.vz = S.yr = S.steer = S.vy = S.roll = S.pitch = S.vr = S.vp = S.grade = 0; S.y = groundY(x, z); S.w = undefined; post.fresh = true; snap = true; }; let snap = true;
-  addEventListener('keydown', (e) => { if (e.target.tagName === 'SELECT') return; if (map[e.code]) { keys.add(map[e.code]); if (playing || e.code !== 'Space') e.preventDefault(); } if (e.repeat) return; if (e.code === 'KeyC') view = (view + 1) % 3; if (e.code === 'KeyR') reset(); if (e.code === 'KeyT') setTime({ day: 'dusk', dusk: 'night', night: 'day' }[time]); if (e.code === 'KeyU') document.body.classList.toggle('clean'); if (e.code === 'KeyM') mute(); });
+  addEventListener('keydown', (e) => { if (e.target.tagName === 'SELECT') return; if (map[e.code]) { keys.add(map[e.code]); if (playing || e.code !== 'Space') e.preventDefault(); } if (e.repeat) return; if (e.code === 'KeyC') setView(view + 1); if (e.code === 'KeyR') reset(); if (e.code === 'KeyT') setTime({ day: 'dusk', dusk: 'night', night: 'day' }[time]); if (e.code === 'KeyU') document.body.classList.toggle('clean'); if (e.code === 'KeyM') mute(); });
   addEventListener('keyup', (e) => keys.delete(map[e.code])); addEventListener('blur', () => keys.clear());
   const mute = () => { sound.on = !sound.on; $('mute').textContent = sound.on ? '音 入' : '音 切'; $('mute').setAttribute('aria-pressed', sound.on); };
   let drag = null; $('view').addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; $('view').setPointerCapture(e.pointerId); }); $('view').addEventListener('pointermove', (e) => { if (!drag) return; orbit.a -= (e.clientX - drag[0]) * .005; orbit.e = clamp(orbit.e + (e.clientY - drag[1]) * .004, -.25, 1.1); orbit.t = 2.5; drag = [e.clientX, e.clientY]; }); for (const k of ['pointerup', 'pointercancel']) $('view').addEventListener(k, () => { drag = null; });
@@ -117,7 +117,7 @@ const [ax, bx, az, bz] = D.lim, g = .4; if (x() < ax + g) push(1, 0, ax + g - x(
   document.querySelectorAll('[data-k]').forEach((b) => { const k = b.dataset.k; b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); touch[k] = 1; }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => { touch[k] = 0; }); b.addEventListener('contextmenu', (e) => e.preventDefault()); });
   if (mobile) document.body.classList.add('touch');
   document.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => { setTime(b.dataset.t); b.blur(); }));
-  $('mute').addEventListener('click', (e) => { mute(); e.currentTarget.blur(); }); $('viewb').addEventListener('click', (e) => { view = (view + 1) % 3; e.currentTarget.blur(); }); $('resetb').addEventListener('click', (e) => { reset(); e.currentTarget.blur(); });
+  $('mute').addEventListener('click', (e) => { mute(); e.currentTarget.blur(); }); $('viewb').addEventListener('click', (e) => { setView(view + 1); e.currentTarget.blur(); }); $('resetb').addEventListener('click', (e) => { reset(); e.currentTarget.blur(); });
   const snapState = () => ({ car: S, time, playing }); $('q').addEventListener('change', (e) => { store.set('q', e.target.value); try { sessionStorage.setItem('drive.resume', JSON.stringify({ car: S, time })); } catch { /* 復元なし */ } location.reload(); });
   window.claude?.hot?.snapshot?.(snapState);
 
@@ -129,23 +129,30 @@ const [ax, bx, az, bz] = D.lim, g = .4; if (x() < ax + g) push(1, 0, ax + g - x(
 
   // --- カメラ ---
   // 酔いを避けるため、視野角・距離・見下ろす角度は速さで変えず、揺れも加えない。向きだけを、ゆっくり滑らかに車へ追従させる
-  const FOV = 48, VIEWS = [[10.6, 3.5, 1.5], [6.2, 2.2, 1.2], [15.5, 5.2, 1.6]]; let cyaw = S.yaw, cw_ = 0, cy = S.y, near1 = 1, tun = 0;
+  const FOV = 48, VIEWS = [[10.6, 3.5, 1.5], [6.2, 2.2, 1.2], [15.5, 5.2, 1.6]], NAMES = ['標準', '近め', '遠め', '真上']; let cyaw = S.yaw, cw_ = 0, cy = S.y, near1 = 1, tun = 0;
   // 車からカメラまでの間に建物の壁があれば、その手前まで寄せる
   const reach = (x, z) => { let k = 1; const dx = x - S.x, dz = z - S.z; for (const b of collide.near((x + S.x) / 2, (z + S.z) / 2, 9, S.y + 1)) { if (b.r || b.h < 2) continue; const ex = b.bx - b.ax, ez = b.bz - b.az, d = dx * ez - dz * ex; if (Math.abs(d) < 1e-6) continue; const t = ((b.ax - S.x) * ez - (b.az - S.z) * ex) / d, u = ((b.ax - S.x) * dz - (b.az - S.z) * dx) / d; if (t > 0 && t < k + .06 && u >= -.02 && u <= 1.02) k = Math.max(.3, t - .06); } return k; };
+  const setView = (v) => { view = v % 4; store.set('view', view); $('viewb').textContent = '視点 ' + NAMES[view]; snap = true; post.fresh = true; }; setView(+store.get('view') || 0);
   function camera(dt) {
     let a, D = 6.6, H = 1.25, Y = .88, ahead = 0, e = 0;
     if (snap) { cyaw = S.yaw; cw_ = 0; cy = S.y; }
     if (!playing) { a = S.yaw + 2.45; cam.fov = cw < chh ? 58 : 38; } else {
-      const w = 2.8, d = Math.atan2(Math.sin(S.yaw - cyaw), Math.cos(S.yaw - cyaw)); cw_ = clamp(cw_ + (d * w * w - cw_ * 2 * w) * dt, -1.1, 1.1); cyaw += cw_ * dt;
+      // 小さな向きの変化 (約 5 度) には動かず、回る速さは毎秒 26 度まで。車が大きく横を向いたときだけ速める
+      const w = 2, q = Math.atan2(Math.sin(S.yaw - cyaw), Math.cos(S.yaw - cyaw)), aq = Math.abs(q), d = Math.sign(q) * (aq < .18 ? aq * aq / .36 : aq - .09), lim = .45 + Math.max(0, aq - 1.1) * 1.2;
+      cw_ += clamp(clamp(cw_ + (d * w * w - cw_ * 2 * w) * dt, -lim, lim) - cw_, -1.2 * dt, 1.2 * dt); cyaw += cw_ * dt;
       if (!drag) { orbit.t -= dt; if (orbit.t < 0 && Math.abs(S.speed) > 1) { const k = 1 - Math.exp(-dt * 1.6); orbit.a -= orbit.a * k; orbit.e -= orbit.e * k; } }
-      [D, H, Y] = VIEWS[view]; D *= zoom; H = Y + (H - Y) * zoom; ahead = 4; a = cyaw + orbit.a; e = orbit.e; cam.fov = cw < chh ? FOV + 14 : FOV;
+      [D, H, Y] = VIEWS[Math.min(view, 2)]; D *= zoom; H = Y + (H - Y) * zoom; ahead = 4; a = cyaw + orbit.a; e = orbit.e; cam.fov = cw < chh ? FOV + 14 : FOV;
     }
-    cy += (S.y - cy) * (1 - Math.exp(-dt * 4)); const dc = Math.cos(e) * D, up = H - Y + Math.sin(e) * D, sa = Math.sin(a), ca = Math.cos(a);
+    cy += (S.y - cy) * (1 - Math.exp(-dt * 4));
+    if (playing && view === 3) { // 真上: 北を上に固定し、視点はまったく回らない
+      const h = 44 * zoom; cam.position.set(S.x, cy + h, S.z + h * .2); cam.rotation.set(-Math.atan2(h, h * .2), 0, 0, 'YXZ'); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); snap = false; tun = 0; post.qOut.material.uniforms.tun.value = 0; return;
+    }
+    const dc = Math.cos(e) * D, up = H - Y + Math.sin(e) * D, sa = Math.sin(a), ca = Math.cos(a);
     const k = reach(S.x + sa * dc, S.z + ca * dc); near1 = snap ? k : near1 + (k - near1) * (1 - Math.exp(-dt * (k < near1 ? 9 : 1.2))); snap = false;
     const x = S.x + sa * dc * near1, z = S.z + ca * dc * near1; cam.position.set(x, Math.max(cy + Y + up * near1, .5 + groundY(x, z, S.y + 1)), z);
     cam.rotation.set(-Math.atan2(up, dc + ahead), a, 0, 'YXZ'); if (!playing && cw > 860) cam.rotateY(.13); if (!playing && cw <= 860) cam.rotateX(-.12); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     // 視点が回っている間だけ画面の端を暗くし、流れる景色を減らす
-    tun += ((playing ? Math.min(.75, Math.max(0, Math.abs(cw_) - .08) * 1.3) : 0) - tun) * (1 - Math.exp(-dt * 4)); post.qOut.material.uniforms.tun.value = tun;
+    tun += ((playing ? Math.min(.85, Math.max(0, Math.abs(cw_) - .05) * 2.6) : 0) - tun) * (1 - Math.exp(-dt * 4)); post.qOut.material.uniforms.tun.value = tun;
   }
   // 路面反射: 車の前方の路面を平面とみなし、その裏側から見た像を描く。平面より下のものは切り取る
   const pn = new THREE.Vector3(0, 1, 0), pn2 = new THREE.Vector3(), vx = new THREE.Vector3(), vy = new THREE.Vector3(), vz = new THREE.Vector3(), mm = new THREE.Matrix4(), cl = new THREE.Plane(), c4 = new THREE.Vector4(), q4 = new THREE.Vector4(); let pfresh = true;
@@ -191,7 +198,7 @@ const [ax, bx, az, bz] = D.lim, g = .4; if (x() < ax + g) push(1, 0, ax + g - x(
   sim(.016); camera(.016, 0); draw(.016); hud(1);
   const go = () => { playing = true; sound.start(); snap = false; cyaw = S.yaw; post.fresh = true; document.body.classList.add('play'); $('start').blur(); };
   $('start').addEventListener('click', go); $('start').disabled = false; document.body.classList.add('ready'); if (saved.playing) go();
-  window.__drive = { S, sim: (d) => { t += d; sim(d); camera(d, t); }, draw, setTime, go, hud, set view(v) { view = v; }, orbit, renderer, setDest, groundY, snap: () => { S.y = groundY(S.x, S.z); S.w = undefined; S.vy = S.roll = S.pitch = S.vr = S.vp = 0; snap = true; post.fresh = true; }, scale: (v) => { scale = v; resize(); }, traffic, keys, cam, scene, post, city };
+  window.__drive = { S, sim: (d) => { t += d; sim(d); camera(d, t); }, draw, setTime, go, hud, set view(v) { setView(v); }, orbit, renderer, setDest, groundY, snap: () => { S.y = groundY(S.x, S.z); S.w = undefined; S.vy = S.roll = S.pitch = S.vr = S.vp = 0; snap = true; post.fresh = true; }, scale: (v) => { scale = v; resize(); }, traffic, keys, cam, scene, post, city };
   requestAnimationFrame((n) => { last = n; frame(n); });
 }
 const fail = (e) => { console.error(e); document.body.classList.add('failed'); $('load').textContent = '3D の起動に失敗しました。ブラウザのハードウェア アクセラレーションを有効にして、再読み込みしてください。'; };
