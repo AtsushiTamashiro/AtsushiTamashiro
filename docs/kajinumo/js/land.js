@@ -1,7 +1,6 @@
 // 島の地形データ。高さなどを1枚のテクスチャに焼き、JS(歩行)とGPU(草・地面・海)で共有する
 import * as THREE from '../vendor/three.module.min.js';
 
-THREE.ColorManagement.enabled = false;        // 色はすべて見たままの値で扱う
 export const SIZE = 720, N = 512;
 export function rng(seed) {
   return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -115,3 +114,33 @@ export const noiseTex = new THREE.DataTexture(Uint8Array.from(noiseArr, n => n *
 noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
 noiseTex.minFilter = THREE.LinearMipmapLinearFilter; noiseTex.magFilter = THREE.LinearFilter;
 noiseTex.generateMipmaps = true; noiseTex.unpackAlignment = 1; noiseTex.needsUpdate = true;
+noiseTex.anisotropy = 4;
+
+// --- 立体ノイズ(雲・岩・樹皮・泡)。R:もこもこした塊 G:細かな粒 B:なめらかなむら ---
+export const volTex = (() => {
+  const n = 64, r = rng(31), out = new Uint8Array(n * n * n * 4), P = {}, G = {};
+  for (const c of [4, 8, 16]) { P[c] = Float32Array.from({ length: c ** 3 * 3 }, r); }
+  for (const c of [4, 8, 16, 32]) { G[c] = Float32Array.from({ length: c ** 3 }, r); }
+  const worley = (x, y, z, c) => { x *= c; y *= c; z *= c; const X = x | 0, Y = y | 0, Z = z | 0; let m = 9;
+    for (let k = -1; k < 2; k++) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const q = (((Z + k + c) % c * c + (Y + j + c) % c) * c + (X + i + c) % c) * 3, a = X + i + P[c][q] - x, b = Y + j + P[c][q + 1] - y, d = Z + k + P[c][q + 2] - z; m = Math.min(m, a * a + b * b + d * d); }
+    return 1 - Math.min(1, Math.sqrt(m)); };
+  const val = (x, y, z, c) => { x *= c; y *= c; z *= c; const X = x | 0, Y = y | 0, Z = z | 0, s = t => t * t * (3 - 2 * t), u = s(x - X), v = s(y - Y), w = s(z - Z), g = (i, j, k) => G[c][(((Z + k) % c) * c + (Y + j) % c) * c + (X + i) % c];
+    return lerp(lerp(lerp(g(0, 0, 0), g(1, 0, 0), u), lerp(g(0, 1, 0), g(1, 1, 0), u), v), lerp(lerp(g(0, 0, 1), g(1, 0, 1), u), lerp(g(0, 1, 1), g(1, 1, 1), u), v), w); };
+  for (let k = 0, o = 0; k < n; k++) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++, o += 4) {
+    const x = i / n, y = j / n, z = k / n, a = worley(x, y, z, 4), b = worley(x, y, z, 8), c = worley(x, y, z, 16);
+    const f = val(x, y, z, 4) * .5 + val(x, y, z, 8) * .28 + val(x, y, z, 16) * .15 + val(x, y, z, 32) * .07;
+    out[o] = 255 * clamp((a * .5 + b * .3 + c * .12 + f * .45 - .3) * 1.25); out[o + 1] = 255 * clamp((b * .55 + c * .45 - .12) * 1.25); out[o + 2] = 255 * f; out[o + 3] = 255;
+  }
+  const t = new THREE.Data3DTexture(out, n, n, n); t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+})();
+// --- 海面の法線。向きのそろった波をたくさん重ねる ---
+export const waveTex = (() => {
+  const n = 256, r = rng(12), w = [], out = new Uint8Array(n * n * 4);
+  for (let i = 0; i < 70; i++) { const k = 2 + Math.floor(Math.pow(r(), 1.7) * 34), a = (r() - .5) * 2.6 + .4; const x = Math.round(Math.cos(a) * k), y = Math.round(Math.sin(a) * k), l = Math.hypot(x, y) || 1; w.push([x, y, r() * 6.283, Math.pow(l, -1.35)]); }
+  const S = Array.from({ length: n }, (_, i) => Math.sin(i / n * Math.PI * 2)), C = Array.from({ length: n }, (_, i) => Math.cos(i / n * Math.PI * 2));
+  const W = w.map(q => [...q, Math.cos(q[2]), Math.sin(q[2])]);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let dx = 0, dy = 0;
+    for (const [x, y, , a, cp, sp] of W) { const m = ((x * i + y * j) % n + n) % n, g = a * (C[m] * cp - S[m] * sp); dx += g * x; dy += g * y; }
+    const o = (j * n + i) * 4; out[o] = clamp(.5 + dx * .055) * 255; out[o + 1] = clamp(.5 + dy * .055) * 255; out[o + 2] = 255; out[o + 3] = 255; }
+  const t = new THREE.DataTexture(out, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
+})();

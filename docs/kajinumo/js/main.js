@@ -1,47 +1,50 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { U } from './shaders.js';
 import { ground, inland, sandAt, slope, bakeMap, gustAt, windOff, START, LIGHT, clamp, lerp, smooth } from './land.js';
-import { makeLand, makeSea, makeSky, makeClouds } from './scenery.js';
-import { makeGrass, plant, solids } from './flora.js';
+import { makeLand, makeSea } from './scenery.js';
+import { makeSky, light, cl } from './sky.js';
+import { makeShadow, makePost } from './post.js';
+import { makeGrass, makeUnder, plant, solids } from './flora.js';
 import { makeLife } from './life.js';
 import { Sound } from './audio.js';
 
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
 
-/* ---------- 一日の色 ---------- */
-//  時刻, 天頂, 水平線, 陽の色, 環境光, 夜
-const DAY = [
-  [0, '#0d1b3a', '#26426b', '#3b4f70', '#2b3d5e', 1], [4.6, '#0d1b3a', '#2b466e', '#3b4f70', '#2b3d5e', 1], [5.6, '#4d6ea6', '#e9b3a4', '#000000', '#62698c', .35],
-  [6.5, '#79abda', '#ffd9b5', '#9a6a4a', '#8d8f9f', 0], [8.5, '#55a9e0', '#d5eff0', '#a8946c', '#93a1a8', 0], [12, '#3f9be0', '#cbeef0', '#a59a7c', '#96a6ad', 0],
-  [15.5, '#4ea2dc', '#dcefe6', '#ac9468', '#919ca2', 0], [17.6, '#6d98cf', '#ffcf94', '#bd7c48', '#8f8492', 0], [18.5, '#5a6db0', '#ff9f7a', '#6e3a2a', '#75678a', .05],
-  [19.4, '#2b3b78', '#c27a92', '#000000', '#4d4c78', .5], [20.6, '#0d1b3a', '#26426b', '#3b4f70', '#2b3d5e', 1], [24, '#0d1b3a', '#26426b', '#3b4f70', '#2b3d5e', 1],
-].map(k => [k[0], ...k.slice(1, 5).map(c => new THREE.Color(c)), k[5]]);
-const STOPS = [[6.4, 'あさ'], [10.5, 'ひる'], [17.8, 'ゆうがた'], [22, 'よる']];
+const STOPS = [[6.4, 'あさ'], [10.5, 'ひる'], [18.25, 'ゆうがた'], [22, 'よる']];
 
 function start(saved) {
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); }
+  try { renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' }); }
   catch { $('go').hidden = true; $('sorry').hidden = false; return; }
-  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .08, 4200);
+  renderer.autoClear = false; renderer.setClearColor(0, 1); renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .1, 9500);
 
   const pl = { x: START.x, z: START.z, yaw: Math.atan2(START.x - LIGHT.x, START.z - LIGHT.z) - .3, pitch: -.03, v: 0, bob: 0, eye: 1.62, sit: false, auto: false, hold: 0, turn: 0, ...(saved.pl || {}) };
-  const flora = plant(scene); bakeMap();
-  const land = makeLand(), clouds = makeClouds();
-  scene.add(makeSky(), clouds, land, makeSea());
-  const grass = [makeGrass(26, touch ? 36000 : 52000, .011, 1), makeGrass(92, touch ? 48000 : 72000, .02, 2)], full = grass.map(g => g.geometry.instanceCount); scene.add(...grass);
+  const flora = plant(scene, touch); bakeMap();
+  const sky = makeSky(renderer, touch), post = makePost(renderer, touch ? 2 : 4), castShadow = makeShadow(renderer, scene), k = touch ? .5 : 1;
+  scene.add(sky.dome, makeLand(), makeSea(), ...makeUnder());
+  const grass = [
+    makeGrass({ tile: 15, count: 62000 * k, wide: .0042, seed: 1, seg: 5 }),
+    makeGrass({ tile: 50, count: 105000 * k, wide: .0075, seed: 2, seg: 3, shift: .38, tall: 1.05 }),
+    makeGrass({ tile: 210, count: 88000 * k, wide: .017, seed: 3, seg: 1, shift: .42, blades: 6, tall: 1.1, inner: 16 })];
+  const full = grass.map(g => g.geometry.instanceCount); scene.add(...grass);
   const life = makeLife(scene, flora, START), snd = new Sound(); life.onTakeoff = () => snd.flutter();
   const S = window.kaji = { pl, tod: saved.tod ?? 9.6, goal: null, begun: false, t: 0, q: 1, adapt: true };
 
   /* ---------- 画面の大きさと画質 ---------- */
-  let W, H;
+  let W, H, acc = 0, cnt = 0, warm = 0;
   function size() {
-    W = innerWidth || 1; H = innerHeight || 1; const cap = Math.sqrt(2.6e6 / (W * H));
-    renderer.setPixelRatio(Math.max(.5, Math.min(devicePixelRatio || 1, cap, 2) * (.55 + .45 * S.q))); renderer.setSize(W, H, false);
+    W = innerWidth || 1; H = innerHeight || 1; const cap = Math.sqrt((touch ? 1.1e6 : 2.1e6) / (W * H));
+    renderer.setPixelRatio(Math.max(.5, Math.min(devicePixelRatio || 1, cap, 2) * (.55 + .45 * S.q))); renderer.setSize(W, H, false); post.size(renderer.domElement.width, renderer.domElement.height);
     cam.aspect = W / H; cam.fov = clamp(58 + (1.2 - cam.aspect) * 16, 56, 74); cam.updateProjectionMatrix(); life.dots.material.uniforms.uPx.value = H * renderer.getPixelRatio() * .9;
   }
   function quality(q) { S.q = q; grass.forEach((g, i) => g.geometry.instanceCount = full[i] * (.3 + .7 * q) | 0); size(); }
   addEventListener('resize', size); quality(1);
+
+  // 画質:自動(重ければ下げる)→ 高い → 軽い
+  const MODES = [['自動', 1, true], ['高い', 1, false], ['軽い', .1, false]]; let mode = 0; try { mode = +localStorage.getItem('kajinumo-q') || 0; } catch {}
+  function setMode(i) { mode = i % 3; const [n, q, a] = MODES[mode]; S.adapt = a; warm = acc = cnt = 0; quality(q); $('ql').lastElementChild.textContent = n; try { localStorage.setItem('kajinumo-q', mode); } catch {} }
+  $('ql').onclick = () => setMode(mode + 1);
 
   /* ---------- 操作 ---------- */
   const keys = new Set(), stick = { id: null, x: 0, y: 0, ox: 0, oy: 0 }, look = { id: null, x: 0, y: 0 };
@@ -80,8 +83,7 @@ function start(saved) {
   $('auto').onclick = () => setAuto(!pl.auto); $('sit').onclick = () => setSit(!pl.sit); $('time').onclick = nextTime; $('snd').onclick = () => toggle('snd'); $('mus').onclick = () => toggle('mus');
   $('bar').addEventListener('pointermove', wake); $('bar').addEventListener('pointerdown', wake); $('bar').addEventListener('focusin', wake);
   function begin() { S.begun = true; document.body.classList.add('play'); $('title').inert = true; $('bar').inert = false; snd.start(); wake(); cv.focus(); setTimeout(() => $('hint').classList.add('gone'), 11000); }
-  $('go').onclick = begin; $('go').disabled = false; $('go').textContent = '歩きはじめる';
-  if (saved.begun) { begin(); addEventListener('pointerdown', () => snd.start(), { once: true }); }
+  $('go').onclick = begin;
   addEventListener('visibilitychange', () => { if (snd.c) document.hidden ? snd.c.suspend() : snd.c.resume(); });
   window.claude?.hot?.snapshot?.(() => ({ pl: { x: pl.x, z: pl.z, yaw: pl.yaw, pitch: pl.pitch }, tod: S.tod, begun: S.begun }));
 
@@ -109,22 +111,29 @@ function start(saved) {
   }
 
   /* ---------- 時と光 ---------- */
-  const names = ['uZen', 'uHor', 'uSunCol', 'uAmb'];
+  let ex = 0;
+  const lum = a => a[0] * .2126 + a[1] * .7152 + a[2] * .0722;
   function sun(dt) {
     if (S.goal !== null) { S.tod += Math.max(.25, Math.min(5, (S.goal - S.tod) * 1.1)) * dt; if (S.tod >= S.goal) { S.tod = S.goal; S.goal = null; } } else if (S.begun) S.tod += dt * 24 / 1080;   // 一日 = 18分
     const h = S.tod % 24; if (S.goal === null) S.tod = h;
-    let i = 0; while (DAY[i + 1][0] <= h) i++; const a = DAY[i], b = DAY[i + 1], k = (h - a[0]) / (b[0] - a[0]);
-    names.forEach((n, j) => U[n].value.copy(a[j + 1]).lerp(b[j + 1], k)); U.uNight.value = lerp(a[5], b[5], k);
     // 陽は東(+x)から昇り、西の海へ沈む
     const q = (h - 5.9) / 12.8 * Math.PI, m = ((h + 24 - 18.6) % 24) / 11 * Math.PI;
-    U.uSunDisc.value.set(Math.cos(q), Math.sin(q) * .95, -.42 + .6 * Math.sin(q)).normalize(); U.uMoon.value.set(Math.cos(m) * .8, .15 + Math.sin(m) * .55, -.75).normalize();
-    U.uSun.value.copy(h > 5.6 && h < 19.4 ? U.uSunDisc.value : U.uMoon.value); if (U.uSun.value.y < .06) { U.uSun.value.y = .06; U.uSun.value.normalize(); }
+    U.uSunDisc.value.set(Math.cos(q), Math.sin(q) * .95, -.42 + .6 * Math.sin(q)).normalize(); U.uMoon.value.set(Math.cos(m) * .8, .18 + Math.sin(m) * .75, -.55).normalize();
+    // 大気を通りぬけた光だけが届く。だから夕日は赤い
+    const D = U.uSunDisc.value, ni = smooth(-.03, -.19, D.y), { T, M, C, amb } = light(D, U.uMoon.value, ni), day = lum(T) > lum(M), S0 = day ? T : M, su = U.uSun.value.copy(day ? D : U.uMoon.value); if (su.y < .04) { su.y = .04; su.normalize(); }
+    U.uNight.value = ni; if (lum(C) > .02) { cl.sun.copy(D); cl.col.set(...C); } else { cl.sun.copy(U.uMoon.value); cl.col.set(...M).multiplyScalar(.7); } U.uSunCol.value.set(...S0); U.uAmbUp.value.set(...amb).multiplyScalar(1.12);
+    const b = [.10, .12, .05].map((a, i) => a * (S0[i] * su.y * .8 + amb[i])); U.uAmbDn.value.set(...b).addScaledVector(U.uAmbUp.value, .12);
+    // 目や写真機のように、明るさへ少し遅れて慣れる
+    const lit = lum(S0) * (.35 + .65 * su.y) + lum(amb) * 1.3, want = 2.35 * Math.pow(lit, -.82) * (D.y > 0 ? lerp(.40, 1, smooth(.02, .5, D.y)) : lerp(.40, .24, ni) - .12 * Math.sin(ni * Math.PI));
+    // ホワイトバランス。昼はほぼ中立に、夕方は赤みを残す
+    const all = S0.map((s, i) => s * (.3 + .7 * su.y) + amb[i]), wb = .12 + .58 * smooth(.12, .6, D.y) + .6 * ni; post.wb.set(...all.map(c => Math.pow(lum(all) / c, wb)));
+    ex = ex && dt ? lerp(ex, want, Math.min(1, dt * 1.8)) : want; U.uExp.value = ex;
     const L = label(); if ($('time').lastElementChild.textContent !== L) $('time').lastElementChild.textContent = L; $('sundot').style.transform = `rotate(${(h - 12) * 15}deg)`;
     document.body.classList.toggle('dark', U.uNight.value > .4);
   }
 
   /* ---------- くり返し ---------- */
-  let prev = 0, acc = 0, cnt = 0, warm = 0;
+  let prev = 0;
   function step(dt) {
     S.t += dt; const t = S.t; U.uTime.value = t;
     const wa = .35 + .3 * Math.sin(t * .021), ws = (6.5 + 1.8 * Math.sin(t * .07)) * (calm ? .6 : 1); U.uWind.value.set(Math.cos(wa), Math.sin(wa)); windOff.addScaledVector(U.uWind.value, ws * dt); U.uWindS.value = calm ? .55 : .8 + .15 * Math.sin(t * .05);
@@ -132,17 +141,21 @@ function start(saved) {
     pl.eye = lerp(pl.eye, pl.sit ? .92 : 1.62, Math.min(1, dt * 2.2)); const bob = calm ? 0 : Math.min(1, pl.v / 2.3);
     const gy = ground(pl.x, pl.z), drift = S.begun || calm ? 0 : Math.sin(t * .12) * .05; pl.y = pl.y === undefined ? gy : lerp(pl.y, gy, Math.min(1, dt * 9));
     cam.position.set(pl.x + Math.cos(pl.yaw) * Math.sin(pl.bob * 4) * .018 * bob, pl.y + pl.eye + Math.sin(pl.bob * 8) * .022 * bob + (pl.sit && !calm ? Math.sin(t * .9) * .008 : 0), pl.z);
-    cam.rotation.set(pl.pitch, pl.yaw + drift, 0, 'YXZ'); U.uCam.value.copy(cam.position);
-    sun(dt); clouds.rotation.y = -t * .0012; flora.beam.rotation.y = t * .42; flora.beam.visible = U.uNight.value > .02; life.update(dt, t, pl); snd.update(t, gustAt(pl.x, pl.z), inland(pl.x, pl.z), U.uNight.value);
+    cam.rotation.set(pl.pitch, pl.yaw + drift, 0, 'YXZ'); U.uCam.value.copy(cam.position); { const f = Math.max(0, Math.cos(pl.pitch * 1.15)); U.uFwd.value.set(-Math.sin(pl.yaw + drift) * f, -Math.cos(pl.yaw + drift) * f); }
+    U.uCloudOff.value.addScaledVector(U.uWind.value, dt * .007);
+    sun(dt); flora.beam.rotation.y = t * .42; flora.beam.visible = U.uNight.value > .02; life.update(dt, t, pl); snd.update(t, gustAt(pl.x, pl.z), inland(pl.x, pl.z), U.uNight.value);
     if (S.begun) { busy -= dt; if (busy < 0 && !$('bar').matches(':focus-within,:hover')) document.body.classList.add('idle'); }
   }
+  function draw() { sky.update(S.goal !== null); castShadow(); post.render(scene, cam); }
   function frame(now) {
-    requestAnimationFrame(frame); const raw = (now - prev) / 1000 || 0; prev = now; step(clamp(raw, .001, .05)); renderer.render(scene, cam);
+    requestAnimationFrame(frame); const raw = (now - prev) / 1000 || 0; prev = now; step(clamp(raw, .001, .05)); draw();
     // 重い端末では草の量と解像度をそっと下げる
     if (S.adapt && raw < .5 && (warm += raw) > 1.5) { acc += raw; if (++cnt >= 45) { const ms = acc / cnt * 1000; acc = cnt = 0; if (ms > 24 && S.q > 0) quality(Math.max(0, S.q - (ms > 40 ? .35 : .2))); } }
   }
-  S.step = step; S.draw = () => renderer.render(scene, cam); S.info = renderer.info; S.snd = snd;
-  sun(0); requestAnimationFrame(frame);
+  S.step = step; S.draw = draw; S.info = renderer.info; S.snd = snd; S.sky = sky; S.flora = flora;
+  // 最初の空を描きあげてから幕を開ける
+  setMode(mode); S.t = 40; step(.001); const go = $('go'), begun = saved.begun;
+  (function paint() { const k = sky.warm(S.fast || 3); if (k < 1) { go.textContent = `空を描いています ${Math.round(k * 100)}%`; return requestAnimationFrame(paint); } S.ready = true; go.disabled = false; go.textContent = '歩きはじめる'; if (begun) { begin(); addEventListener('pointerdown', () => snd.start(), { once: true }); } requestAnimationFrame(frame); })();
 }
 const hot = window.claude?.hot;
 if (hot?.ready) hot.ready(d => start(d || {})); else start(hot?.data ?? {});

@@ -1,4 +1,4 @@
-// 鳥(アジサシの群れ・草地のアマサギ)、オオゴマダラ、風のすじ、綿毛とホタル
+// 鳥(アジサシの群れ・草地のアマサギ)、オオゴマダラ、綿毛とホタル
 import * as THREE from '../vendor/three.module.min.js';
 import { mat, U } from './shaders.js';
 import { ground, inland, sandAt, slope, rng, clamp, lerp } from './land.js';
@@ -17,18 +17,22 @@ const birdMat = (h0, L1) => mat(`
     gl_Position = projectionMatrix * viewMatrix * w;
   }`, `
   varying vec3 vC, vP, vN;
-  void main(){ float l = abs(dot(normalize(vN), uSun)); gl_FragColor = vec4(haze(vC * min(uAmb * 1.05 + uSunCol * (.25 + .5 * l), vec3(1.08)), vP), 1.); }`, { side: THREE.DoubleSide });
+  void main(){ SHPASS vec3 n = normalize(vN), v = normalize(vP - uCam); if (dot(n, v) > 0.) n = -n; float l = dot(n, uSun), s = shadow(vP, 0.); gl_FragColor = vec4(haze(vC * .82 * (ambient(n) + uSunCol * s * (max(l, 0.) + .32 * max(-l, 0.))), vP), 1.); }`, { side: THREE.DoubleSide });
 
 // tris: [x,y,z ×3, 色, 翼か]
 function birdGeo(tris) {
   const p = [], c = [], w = [];
   for (const [a, h, k] of tris) { const q = new THREE.Color(h); p.push(...a); for (let i = 0; i < 3; i++) { c.push(q.r, q.g, q.b); w.push(k); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-  g.setAttribute('aCol', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('aW', new THREE.Float32BufferAttribute(w, 1)); g.computeVertexNormals(); return g;
+  g.setAttribute('aCol', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('aW', new THREE.Float32BufferAttribute(w, 1)); g.computeVertexNormals();
+  // 胴の丸みをなめらかに
+  const n = g.attributes.normal, M = {}; const key = i => p.slice(i * 3, i * 3 + 3).map(v => v.toFixed(3)).join();
+  for (let i = 0; i < n.count; i++) { const m = M[key(i)] ??= [0, 0, 0]; m[0] += n.getX(i); m[1] += n.getY(i); m[2] += n.getZ(i); }
+  for (let i = 0; i < n.count; i++) { const m = M[key(i)], l = Math.hypot(...m) || 1; n.setXYZ(i, m[0] / l, m[1] / l, m[2] / l); } return g;
 }
 // 輪切り [z, 半径, y, 色] をつないで胴体にする
 function body(rings) {
-  const T = [], S = 6, P = (r, k) => { const a = k / S * 6.2832; return [Math.cos(a) * r[1], r[2] + Math.sin(a) * r[1], r[0]]; };
+  const T = [], S = 12, P = (r, k) => { const a = k / S * 6.2832; return [Math.cos(a) * r[1], r[2] + Math.sin(a) * r[1], r[0]]; };
   for (let i = 0; i < rings.length - 1; i++) for (let k = 0; k < S; k++) { const A = rings[i], B = rings[i + 1];
     T.push([[...P(A, k), ...P(B, k), ...P(B, k + 1)], A[3], 0], [[...P(A, k), ...P(B, k + 1), ...P(A, k + 1)], A[3], 0]); }
   return T;
@@ -54,7 +58,7 @@ const FLY = birdGeo([...body([[.03, .003, 0, '#2d2a28'], [0, .005, 0, '#2d2a28']
 class Flock {
   constructor(scene, geo, m, n) {
     this.geo = geo.clone(); this.f = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); this.geo.setAttribute('aFlap', this.f);
-    this.m = new THREE.InstancedMesh(this.geo, m, n); this.m.frustumCulled = false; scene.add(this.m); this.o = new THREE.Object3D();
+    this.m = new THREE.InstancedMesh(this.geo, m, n); this.m.frustumCulled = false; this.m.layers.enable(1); scene.add(this.m); this.o = new THREE.Object3D();
   }
   set(i, pos, dir, roll, s, a, b, fold) {
     const o = this.o; o.position.copy(pos); o.up.set(0, 1, 0); o.lookAt(pos.x + dir.x, pos.y + dir.y, pos.z + dir.z); o.rotateZ(roll); o.scale.setScalar(s); o.updateMatrix();
@@ -78,28 +82,6 @@ export function makeLife(scene, flora, start) {
   /* 蝶 */
   const bf = new Flock(scene, FLY, birdMat(.001, 9), 12);
   const flies = Array.from({ length: 12 }, (_, i) => { const p = flora.lilies[i % flora.lilies.length]; return { x: p[0], z: p[1], ph: R(0, 99), last: new THREE.Vector3() }; });
-  /* 風のすじ */
-  const SN = 9, sg = new THREE.InstancedBufferGeometry(), seg = 40, sp = [], si = [];
-  for (let i = 0; i <= seg; i++) { sp.push(i / seg, -1, 0, i / seg, 1, 0); if (i < seg) si.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); }
-  sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.setIndex(si);
-  const sa = new THREE.InstancedBufferAttribute(new Float32Array(SN * 4), 4), sb = new THREE.InstancedBufferAttribute(new Float32Array(SN * 2), 2);
-  sg.setAttribute('aO', sa); sg.setAttribute('aT', sb); sg.instanceCount = SN;
-  const streak = new THREE.Mesh(sg, mat(`
-    attribute vec4 aO; attribute vec2 aT; varying float vA; varying vec3 vP;
-    vec3 at(float s){
-      float L = 26., x = s * L; vec2 n = vec2(-uWind.y, uWind.x);
-      float q = clamp((s - .5) * 6., -3.1416, 3.1416);
-      float loop = step(.6, aO.w);                              // ときどき、くるりと輪を描く
-      vec3 p = vec3(aO.x, aO.y, aO.z); p.xz += uWind * (x + loop * sin(q) * -2.2) + n * sin(s * 7. + aO.w * 9.) * .8;
-      p.y += sin(s * 5. + aO.w * 20.) * .5 + loop * (1. + cos(q)) * .9; return p;
-    }
-    void main(){
-      float s = position.x; vec3 p = at(s), t = normalize(at(s + .01) - p), sd = normalize(cross(t, p - uCam));
-      float head = aT.x * 1.7; vA = smoothstep(head - .7, head - .15, s) * smoothstep(head, head - .12, s) * smoothstep(0., .1, s) * smoothstep(1., .85, s) * aT.y;
-      p += sd * position.y * .0011 * distance(p, uCam) * (.3 + vA); vP = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
-    }`, `varying float vA; varying vec3 vP; void main(){ gl_FragColor = vec4(mix(vec3(1.), uAmb, uNight * .5), vA * .6); }`, { transparent: true, depthWrite: false, side: THREE.DoubleSide }));
-  streak.frustumCulled = false; scene.add(streak);
-  const st = Array.from({ length: SN }, (_, i) => ({ t: 1 + i / SN * 1.4, k: 0 }));
   /* 綿毛(昼)/ ホタル(夜) */
   const PN = 170, pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(Float32Array.from({ length: PN * 3 }, r), 3));
   const dots = new THREE.Points(pg, mat(`
@@ -109,16 +91,16 @@ export function makeLife(scene, flora, start) {
       q = mod(q - uCam.xz, 46.) - 23. + uCam.xz; vec4 m = land(q);
       vec3 p = vec3(q.x, max(m.r, 0.) + .35 + fract(s.y * 7.) * mix(3.2, 1.3, uNight) + sin(uTime * .8 + s.x * 50.) * .25, q.y);
       float d = distance(p, uCam); vA = smoothstep(23., 14., d) * smoothstep(.8, 2.5, d) * step(.1, m.g);
-      vA *= mix(.75, pow(.5 + .5 * sin(uTime * 1.3 + s.x * 90.), 3.) * step(.45, s.y), uNight);
-      vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; gl_PointSize = uPx * mix(.035, .2, uNight) / -v.z;
-    }`, `varying float vA; void main(){ float d = length(gl_PointCoord - .5) * 2.; float a = mix(smoothstep(1., .6, d), pow(max(1. - d, 0.), 2.2) + smoothstep(.22, .1, d), uNight); gl_FragColor = vec4(mix(vec3(1.,1.,.96), vec3(.86,1.,.45), uNight), a * vA); }`,
+      vA *= mix(.45, pow(.5 + .5 * sin(uTime * 1.3 + s.x * 90.), 3.) * step(.45, s.y), uNight);
+      vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; gl_PointSize = uPx * mix(.016, .13, uNight) / -v.z;
+    }`, `varying float vA; void main(){ float d = length(gl_PointCoord - .5) * 2.; float a = mix(smoothstep(1., .6, d), pow(max(1. - d, 0.), 2.2) + smoothstep(.22, .1, d), uNight); gl_FragColor = vec4(mix((uAmbUp + uSunCol * .5) * .8, vec3(.75,1.,.22) * 2.2 / uExp, uNight), a * vA); }`,
     { transparent: true, depthWrite: false, uniforms: { uPx: { value: 900 } } }));
   dots.frustumCulled = false; scene.add(dots);
 
   return {
     dots, onTakeoff: () => {}, near: () => Math.min(...flocks.map(f => f.b[0].p.distanceTo(U.uCam.value))),
     update(dt, t, pl) {
-      const wd = U.uWind.value, night = U.uNight.value;
+      const night = U.uNight.value;
       for (const f of flocks) {
         // 先導役はプレイヤーの近くをゆっくり大きく回る
         const a = t * .075 + f.ph, D = 38 + 18 * Math.sin(t * .05 + f.ph * 3); f.c.lerp(v.set(pl.x + Math.cos(a) * D, 0, pl.z + Math.sin(a) * D), Math.min(1, dt * .5));
@@ -163,11 +145,6 @@ export function makeLife(scene, flora, start) {
         v.set(x, ground(x, z) + .95 + Math.sin(q * 3.1) * .3, z); w.subVectors(v, b.last).setY(0); if (w.lengthSq() < 1e-9) w.set(0, 0, 1);
         bf.set(i, v, w.normalize(), 0, 1.5, .25 + Math.sin(t * 11 + b.ph * 7) * .95, 0, 0); b.last.copy(v);
       }); bf.m.visible = night < .6; bf.flush();
-      st.forEach((s, i) => {
-        s.t += dt / 3.4;
-        if (s.t > 1.35 + i * .07) { const a = R(0, Z), d = R(7, 30), x = pl.x + Math.cos(a) * d - wd.x * 13, z = pl.z + Math.sin(a) * d - wd.y * 13; s.t = 0; sa.setXYZW(i, x, Math.max(ground(x + wd.x * 13, z + wd.y * 13), 0) + R(1.2, 5), z, r()); sa.needsUpdate = true; }
-        sb.setXY(i, s.t, s.t < 1.01 ? 1 : 0);
-      }); sb.needsUpdate = true;
     },
   };
 }

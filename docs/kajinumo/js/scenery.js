@@ -1,107 +1,83 @@
-// 地面・海・空・雲
+// 地面と海
 import * as THREE from '../vendor/three.module.min.js';
 import { mat } from './shaders.js';
-import { SIZE, ground, rng } from './land.js';
+import { SIZE, ground } from './land.js';
 
 export function makeLand() {
-  const g = new THREE.PlaneGeometry(SIZE, SIZE, 256, 256).rotateX(-Math.PI / 2), p = g.attributes.position;
+  const g = new THREE.PlaneGeometry(SIZE, SIZE, 360, 360).rotateX(-Math.PI / 2), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, ground(p.getX(i), p.getZ(i)));
   g.deleteAttribute('normal'); g.deleteAttribute('uv'); g.computeBoundingSphere();
   return new THREE.Mesh(g, mat(`varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position,1.); }`, `
     varying vec3 vP;
     void main(){
-      vec4 m = land(vP.xz); vec3 n = landN(vP.xz);
-      float g = gust(vP.xz), fine = texture2D(uNoise, vP.xz / 9.).r, d = distance(vP, uCam);
-      vec3 grass = meadow(mix(.3, .62, smoothstep(8., 60., d)) + fine * .1, vP.xz, g);
-      vec3 sand = mix(vec3(.93,.88,.76), vec3(.99,.96,.88), fine);
-      sand *= mix(.74, 1., smoothstep(.02, .5, vP.y));           // 波打ちぎわは濡れ色
-      vec3 rock = mix(vec3(.50,.52,.50), vec3(.80,.79,.72), fine * .6 + .4 * texture2D(uNoise, vec2(vP.x + vP.z, vP.y * 5.) / 30.).r);
-      vec3 c = mix(grass, sand, smoothstep(.36, .64, m.a + (fine - .5) * .3));
-      c = mix(c, rock, smoothstep(.70, .52, n.y));
-      float sh = (1. - m.b) * (1. - .55 * cloudShade(vP.xz));
-      c *= uAmb + uSunCol * max(dot(n, uSun), 0.) * sh;
+      vec4 m = land(vP.xz); vec3 n0 = landN(vP.xz), n = n0, v = vP - uCam; float d = length(v); v /= d;
+      float n1 = texture2D(uNoise, vP.xz / 7.3).r, n2 = texture2D(uNoise, vP.zx / 1.9).r, n3 = texture2D(uNoise, vP.xz / .61).r, near = smoothstep(40., 4., d);
+      // 草地:葉のすきまに見える枯れ葉と土。遠くは葉の平均色へ
+      float dry = dryness(vP.xz), g = gust(vP.xz), far = smoothstep(14., 95., d);
+      vec3 soil = mix(vec3(.055,.042,.024), vec3(.17,.135,.07), n3 * .6 + n2 * .4);
+      float tuft = n1 * .45 + n2 * .35 + n3 * .2;
+      vec3 grass = mix(mix(soil, grassAlb(.35, dry), .55), grassAlb(.24 + .62 * tuft + .10 * g, dry * .8), .35 + .65 * far) * mix(.55, .86, far);
+      // サンゴ砂:明るいクリーム色、風紋と細かな粒
+      float grain = texture(uVol, vP * 2.7).b, rip = sin(dot(vP.xz, vec2(.8,.6)) * 26. + n1 * 14. + n2 * 3.);
+      vec3 sand = mix(vec3(.47,.40,.285), vec3(.70,.63,.49), n2 * .5 + grain * .5) * (.9 + .2 * n1);
+      float wet = smoothstep(.55, .05, vP.y + (n1 - .5) * .3); sand *= mix(1., .42, wet);
+      // 琉球石灰岩:黒ずんだ表面と多孔質のくぼみ
+      vec3 q = vec3(vP.x, vP.y * 1.6, vP.z); float r1 = texture(uVol, q / 9.).r, r2 = texture(uVol, q / 2.6).g, r3 = texture(uVol, q / .8).g, rh = r1 * .55 + r2 * .3 + r3 * .15;
+      vec3 rock = mix(vec3(.075,.074,.066), vec3(.46,.44,.385), smoothstep(.28, .72, rh)) * (.75 + .5 * texture2D(uNoise, vec2(vP.x + vP.z, vP.y * 9.) / 40.).r);
+      float isS = smoothstep(.38, .62, m.a + (tuft - .5) * .75), isR = smoothstep(.76, .60, n0.y + (r1 - .5) * .22);
+      vec3 c = mix(mix(grass, sand, isS), rock, isR);
+      n = bump(n, vP, mix(mix(n2 * .10 + n3 * .05, rip * .010 * (1. - wet) + grain * .022 + n2 * .09, isS), rh * 1.5, isR), mix(near, 1., isR));
+      float cl = 1. - .82 * cloudShade(vP.xz), sh = d < 150. ? shadow(vP, m.b) : 1. - m.b * .85; sh *= mix(.30, 1., max(max(isS, isR), far));   // 草の根もとは葉の影のなか
+      float ao = mix(mix(.62, 1., max(isS, far)), .45 + .7 * rh, isR) * (1. - .35 * m.b);
+      // 草原は毛足があるので、逆光で明るく、順光で落ちつく
+      float ndl = max(dot(n, uSun), 0.), fuzz = (1. - isS) * (1. - isR);
+      vec3 L = ambient(n) * ao + uSunCol * sh * cl * mix(ndl, ndl * .75 + .16 * smoothstep(0., .3, uSun.y), fuzz);
+      c = c * L + fuzz * grassAlb(1., dry) * vec3(1.1,1.25,.6) * uSunCol * sh * cl * .34 * pow(max(dot(v, uSun), 0.), 3.) * far;
+      c += uSunCol * sh * cl * ggx(n, v, mix(.85, .28, wet), .03) * isS * (wet * .8 + .1);
       gl_FragColor = vec4(haze(c, vP), 1.);
     }`));
 }
 
 export function makeSea() {
-  const g = new THREE.CircleGeometry(2600, 96).rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(g, mat(`varying vec3 vP; void main(){ vP = (modelMatrix * vec4(position,1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP,1.); }`, `
+  const pos = [], idx = [], A = 128, rr = [0, 60, 130, 200, 260, 320, 400, 520, 800, 1500, 3500, 9000];
+  for (const r of rr) for (let i = 0; i <= A; i++) pos.push(Math.cos(i / A * 6.283185) * r, 0, Math.sin(i / A * 6.283185) * r);
+  for (let j = 0; j < rr.length - 1; j++) for (let i = 0; i < A; i++) { const a = j * (A + 1) + i, b = a + A + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, mat(`varying vec3 vP; void main(){ vP = position; vP.y = .05 * sin(uTime * .55); gl_Position = projectionMatrix * viewMatrix * vec4(vP,1.); }`, `
     varying vec3 vP;
     void main(){
       vec2 p = vP.xz; vec3 v = vP - uCam; float d = length(v); v /= d;
-      float inside = step(max(abs(p.x), abs(p.y)), ${(SIZE / 2 - 1).toFixed(1)});
-      float dep = mix(15., -land(p).r, inside);
-      float w1 = texture2D(uNoise, p / 34. + uWind * uTime * -.012).r, w2 = texture2D(uNoise, p.yx / 13. + uTime * .017).r;
-      // 礁池(イノー)の翡翠色から外洋の青へ
-      vec3 c = mix(vec3(.80,.95,.86), vec3(.36,.85,.80), smoothstep(0., 1.1, dep));
-      c = mix(c, vec3(.16,.66,.74), smoothstep(1., 2.6, dep + (w1 - .5) * .8));
-      c = mix(c, vec3(.07,.40,.62), smoothstep(2.5, 13., dep));
-      c += (w1 - .5) * .07;
-      float near = smoothstep(900., 60., d);
-      float sh = 1. - .4 * cloudShade(p);
-      c *= uAmb + uSunCol * (.25 + .75 * max(uSun.y, 0.)) * sh;
-      vec3 n = normalize(vec3((w1 - .5) * .5, 1., (w2 - .5) * .5) * vec3(near * .8 + .2, 1., near * .8 + .2));
-      vec3 r = reflect(v, n); r.y = abs(r.y);
-      c = mix(c, sky(r), .06 + .6 * pow(1. - max(-v.y, 0.), 5.));
-      float gl = pow(max(dot(r, uSun), 0.), 90.);
-      c += uSunCol * smoothstep(.25, .8, gl * (.5 + w2)) * .75;
-      // 波打ちぎわとリーフの白波
-      float k = dep * 7. + uTime * .55 + w1 * 2.5, lace = smoothstep(.72, .98, sin(k)) * smoothstep(1., .1, dep);
-      lace = max(lace, smoothstep(.13, .03, dep + .07 * sin(uTime * .55 + w1 * 6.)));
-      float reef = smoothstep(2., 3.5, dep) * smoothstep(8., 4., dep) * smoothstep(.5, .68, texture2D(uNoise, p / 60. + uTime * .006).r * .6 + w2 * .4) * inside;
-      c = mix(c, uAmb + uSunCol * .8, clamp(lace * .8 + reef * .85, 0., 1.));
+      float inside = step(max(abs(p.x), abs(p.y)), ${(SIZE / 2 - 1).toFixed(1)}), dep = max(mix(16., vP.y - land(p).r, inside), 0.);
+      float open = smoothstep(2.5, 10., dep), T = uTime;
+      vec2 w = uWind, s1 = texture2D(uWave, p / 37. - w * T * .035).xy - .5, s2 = texture2D(uWave, p.yx / 11.3 - w.yx * T * .075).yx - .5, s3 = texture2D(uWave, p / 3.1 - w * T * .19).xy - .5, s4 = texture2D(uWave, p / 163. - w * T * .012).xy - .5;
+      float gs = .55 + .75 * gust(p);
+      vec2 sl = (s1 * mix(.10, .24, open) + s2 * .16 * gs + s3 * .16 * gs + s4 * .22 * open) * smoothstep(0., .25, dep + .05);
+      vec3 n = normalize(vec3(-sl.x, 1., -sl.y));
+      float cl = 1. - .8 * cloudShade(p), sh = cl;
+      // 水の中:白砂に届いて返る光を、深さで吸収させる
+      vec3 rf = refract(v, n, .75); float path = dep * (1. / max(-rf.y, .3) + 1. / max(uSun.y, .35));
+      vec2 bp = p + rf.xz / max(-rf.y, .3) * dep; float bn = texture2D(uNoise, bp / 17.).r, bf = texture2D(uNoise, bp / 4.1).r;
+      float coral = smoothstep(.54, .66, bn * .7 + bf * .3) * smoothstep(.6, 1.2, dep) * inside;
+      vec3 bed = mix(vec3(.60,.55,.43), vec3(.085,.080,.045), coral * .85);
+      float cau = texture2D(uWave, bp / 5.3 + T * .021).x + texture2D(uWave, bp.yx / 4.1 - T * .025).y; cau = pow(clamp(1. - abs(cau - 1.) * 5., 0., 1.), 3.) * smoothstep(.1, .7, dep) * smoothstep(4., 1., dep);
+      vec3 in0 = uSunCol * cl * max(uSun.y, 0.) * .93, tr = exp(-vec3(.36,.062,.048) * path);
+      vec3 sub = bed * (in0 * (.8 + 1.5 * cau) + uAmbUp) * tr;
+      sub += vec3(.0045,.040,.066) * (in0 * 1.5 + uAmbUp) * (1. - exp(-vec3(.45,.16,.13) * path));
+      // 水面:フレネル反射と陽のきらめき
+      float nv = max(dot(n, -v), 0.), F = .02 + .98 * pow(1. - nv, 5.); F *= .66;   // さざ波のぶん、浅い角度でも鏡になりきらない
+      vec3 r = reflect(v, n); r.y = abs(r.y) + .02 + .10 * smoothstep(50., 1200., d); r = normalize(r); vec4 k = cloud(r); vec3 sk = air(r) * k.a + k.rgb;
+      vec3 c = mix(sub, sk, F);
+      float ro = mix(.13, .30, smoothstep(20., 900., d)); c += uSunCol * cl * min(ggx(n, v, ro, .02), 60.);
+      // 泡:波打ちぎわを寄せては返し、礁のふちで砕ける
+      float lace = texture(uVol, vec3(p / 2.3, T * .03)).g * .6 + texture(uVol, vec3(p / .74, T * .05)).g * .4, big = texture2D(uNoise, p / 26. + T * .004).r;
+      float ph = T * .55 + big * 7., band = 0.;
+      for (int i = 0; i < 3; i++) { float f = fract(ph / 6.283 + float(i) / 3.), at = mix(1.15, -.02, f) ; band = max(band, smoothstep(.02 + .16 * f, 0., abs(dep - at) ) * smoothstep(0., .4, f) * smoothstep(1., .85, f)); }
+      band = max(band, smoothstep(.12, .0, dep));
+      float reef = smoothstep(1.9, 2.8, dep) * smoothstep(8.5, 3.5, dep) * smoothstep(.45, .72, texture2D(uNoise, p / 48. + vec2(T * .010, T * .004)).r) * inside;
+      float foam = smoothstep(.62, .30, 1. - lace - .55 * max(band, reef * .95) + .28) * smoothstep(0., .25, max(band, reef));
+      foam = clamp(max(foam, .5 * smoothstep(.6, 1., band)), 0., 1.);
+      c = mix(c, vec3(.82,.86,.86) * (uAmbUp + in0), foam * .92);
       gl_FragColor = vec4(haze(c, vP), 1.);
     }`));
   m.frustumCulled = false; return m;
-}
-
-export function makeSky() {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(2900, 48, 24), mat(`varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * viewMatrix * vec4(position + uCam, 1.); }`, `
-    varying vec3 vD;
-    float hash(vec3 p){ p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-    void main(){
-      vec3 d = normalize(vD), c = sky(d);
-      c = mix(c, vec3(1.,.98,.90), smoothstep(.99935, .9996, dot(d, uSunDisc)) * (1. - uNight));
-      if (uNight > .01) {
-        vec3 q = d * 130., i = floor(q); float h = hash(i);
-        float star = step(.985, h) * smoothstep(.42, .0, length(fract(q) - .5)) * (.6 + .4 * sin(uTime * (1. + h * 2.) + h * 900.));
-        float band = exp(-pow(dot(d, normalize(vec3(.55,.35,-.75))) * 3.2, 2.)) * texture2D(uNoise, d.xz * .7 + d.y * .3).r;
-        c += (star + band * vec3(.10,.12,.17)) * uNight * smoothstep(0., .22, d.y);
-        float mo = dot(d, uMoon);
-        c = mix(c, vec3(1.,.97,.87), smoothstep(.99965, .9998, mo) * uNight);
-        c += vec3(.30,.34,.38) * pow(max(mo, 0.), 260.) * uNight * .6;
-      }
-      gl_FragColor = vec4(c + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233))) * 43758.5) - .5) / 200., 1.);
-    }`, { side: THREE.BackSide, depthWrite: false }));
-  m.frustumCulled = false; m.renderOrder = -2; return m;
-}
-
-// まるい積雲。球を集めて底を平らにするだけの、簡素な南国の雲
-export function makeClouds() {
-  const r = rng(21), L = [], M = new THREE.Matrix4(), q = new THREE.Quaternion();
-  for (let c = 0; c < 17; c++) {
-    const a = c / 17 * Math.PI * 2 + r() * .25, D = 900 + r() * 900, y = 95 + r() * 150, s = (30 + r() * 42) * D / 1100, n = 6 + (r() * 6 | 0);
-    for (let i = 0; i < n; i++) {
-      const t = i / (n - 1) * 2 - 1, k = s * (1 - .62 * Math.abs(t)) * (.75 + r() * .5), off = t * s * 2.3;
-      L.push(M.clone().compose(new THREE.Vector3(Math.cos(a) * D - Math.sin(a) * off, y, Math.sin(a) * D + Math.cos(a) * off + (r() - .5) * s), q, new THREE.Vector3(k, k * (.85 + r() * .4), k)));
-    }
-  }
-  const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 5), mat(`
-    varying vec3 vN, vP; varying float vY;
-    void main(){
-      vec3 p = position; vY = p.y; p.y = p.y < 0. ? p.y * .12 : p.y;
-      vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.); vP = w.xyz + vec3(uCam.x, 0., uCam.z) * .8;
-      vN = normalize(mat3(modelMatrix) * position); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
-    }`, `
-    varying vec3 vN, vP; varying float vY;
-    void main(){
-      vec3 n = normalize(vN), v = normalize(vP - uCam), s = sky(v);
-      float l = smoothstep(-.35, .75, dot(n, normalize(uSun + vec3(0.,.5,0.))));
-      vec3 lit = min(uAmb * .85 + mix(uSunCol, vec3(dot(uSunCol, vec3(.333))), .5) * .85, vec3(1.)), dim = mix(uAmb * .85 + uSunCol * .15, s, .35);
-      vec3 c = mix(dim, lit, l);
-      c = mix(s, c, smoothstep(-.1, .6, vY) * .84 + .1);      // 底は空へ溶かす
-      gl_FragColor = vec4(c, 1.);
-    }`), L.length);
-  L.forEach((x, i) => m.setMatrixAt(i, x)); m.frustumCulled = false; m.renderOrder = -1; return m;
 }
