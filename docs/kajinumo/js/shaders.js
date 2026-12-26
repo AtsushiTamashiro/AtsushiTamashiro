@@ -63,6 +63,22 @@ float ggx(vec3 n, vec3 v, float rough, float f0){
   float d = a2 / pow(nh * nh * (a2 - 1.) + 1., 2.), k = (rough + 1.) * (rough + 1.) / 8.;
   return d * (f0 + (1. - f0) * pow(1. - lh, 5.)) / (4. * (nl * (1. - k) + k) * (nv * (1. - k) + k)) * nl;   // uSunCol は放射照度/π
 }
+// 琉球石灰岩の肌:ざらつきと小穴を高さとして読み、法線と色に使う
+float karstH(vec3 p, float d){
+  float l = log2(max(d * .09, .02));
+  return textureLod(uVol, p / 2.9, max(l - 1.5, 0.)).b * .36 + (1. - textureLod(uVol, p / .83 + .2, max(l + .3, 0.)).g) * .26 + (1. - textureLod(uVol, p / .27, max(l + 1.9, 0.)).g) * .22 + textureLod(uVol, p / .085, max(l + 3.5, 0.)).b * .16;
+}
+vec3 limestone(vec3 p, inout vec3 n, float d, float foot, out float cav){
+  float h = karstH(p, d), up = n.y;
+  if (d < 70.) { float e = max(.0035, d * .0011); vec3 g = (vec3(karstH(p + vec3(e,0.,0.), d), karstH(p + vec3(0.,e,0.), d), karstH(p + vec3(0.,0.,e), d)) - h) / e; n = normalize(n - (g - n * dot(g, n)) * .060 * smoothstep(70., 25., d)); }
+  float a = texture(uVol, p / 4.7 + .1).b, b = texture(uVol, p / 1.35 + .6).b, st = texture(uVol, p * vec3(.95,.10,.95)).b, sp = texture(uVol, p / .43 + .3).g;
+  vec3 c = mix(vec3(.25,.23,.185), vec3(.50,.45,.335), smoothstep(.34, .64, b * .6 + a * .4));
+  c = mix(c, vec3(.42,.27,.14), smoothstep(.54, .72, a * .5 + st * .5) * .45);                                          // 鉄さび色のにじみ
+  float crust = smoothstep(.44, .62, up * .17 + a * .36 + st * .36 + b * .24); c = mix(c, vec3(.060,.060,.056), crust * .84);     // 雨ざらしの面は黒ずむ
+  float li = smoothstep(.70, .80, sp) * smoothstep(.46, .60, texture(uVol, p / 2.2 + .8).b); c = mix(c, mix(vec3(.46,.47,.39), vec3(.52,.33,.07), step(.56, b)), li * .55);   // 地衣類
+  c = mix(c, vec3(.055,.075,.022), smoothstep(.45, .05, foot + (b - .5) * .7) * smoothstep(-.1, .6, up) * .75);                // 根もとの苔
+  cav = smoothstep(.30, .56, h); return c * mix(mix(.46, .85, smoothstep(.40, .60, a)), 1.10, cav);
+}
 #define SHPASS if (uShPass > .5) { gl_FragColor = vec4(1.); return; }
 `;
 export function mat(vertexShader, fragmentShader, o = {}) {

@@ -1,6 +1,7 @@
 // 草・花・ススキ・ヤシ・アダン・ガジュマル・岩・灯台。葉は一枚ずつ形をつくる
 import * as THREE from '../vendor/three.module.min.js';
 import { mat, U } from './shaders.js';
+import { placeRocks } from './rocks.js';
 import { rng, ground, inland, sandAt, slope, shade, pathX, LIGHT, START, lerp, clamp, smooth } from './land.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
@@ -150,9 +151,8 @@ const plantMat = (wrap, o = {}) => mat(`
       float a = texture(uVol, vP * vec3(1.4,.35,1.4)).b, b = texture(uVol, vP * vec3(4.,1.1,4.)).g, k = a * .6 + b * .4;
       n = bump(n, vP, k, .09 * smoothstep(40., 4., d)); c *= .45 + 1.15 * k; o = c * (ambient(n) * ao + S * max(dot(n, uSun), 0.));
     } else if (vM.x < 2.5) {
-      vec3 q = vP; float r1 = texture(uVol, q / 3.1).r, r2 = texture(uVol, q / 1.07).g, r3 = texture(uVol, q / .34).g, k = r1 * .45 + texture(uVol, q / 1.6).b * .30 + r2 * .10 + r3 * .15;
-      n = bump(n, vP, k, .34 * smoothstep(90., 8., d) + .05); c = mix(vec3(.045,.044,.038), vec3(.40,.38,.325), smoothstep(.30, .74, k)); c = mix(c, vec3(.10,.115,.05), smoothstep(.5, .8, texture2D(uNoise, vP.xz / 5.).r) * .5 * max(n.y, 0.));
-      o = c * (ambient(n) * (.35 + .8 * k) * ao + S * max(dot(n, uSun), 0.));
+      float cav; c = limestone(vP, n, d, vP.y - vBase, cav); ao *= .45 + .55 * cav;
+      o = c * (ambient(n) * ao + S * max(dot(n, uSun), 0.) * mix(.55, 1., smoothstep(.2, .7, vM.y))) + S * ggx(n, v, .62, .035) * .35 * ao;
     } else {
       float st = texture(uVol, vL * vec3(.42, .03, .42)).b, k = texture(uVol, vP * .9).b; c *= .80 + .16 * k + .10 * st; c = mix(c, c * vec3(.74,.70,.63), smoothstep(.5, .8, st) * .4);
       n = bump(n, vP, k, .01); o = c * (ambient(n) * ao + S * max(dot(n, uSun), 0.));
@@ -221,16 +221,6 @@ function gajumaru(seed, leaves) {
     S.leaf(o, dir, nn, .18 + r() * .08, .050 + r() * .016, g, g, .30, .1);
   }
   return S.geo();
-}
-/* ---------- 琉球石灰岩 ---------- */
-function rock(seed) {
-  const S = new Shape(), r = rng(seed); S.mt = [ROCK, 1];
-  const one = (o, rad, det) => {
-    const f = [r() * 30, r() * 30, r() * 30], F = v => { const q = k => n3(v.x * k + f[0], v.y * k + f[1], v.z * k + f[2]), a = .62 + .62 * q(1.5) + .30 * (1 - Math.abs(q(3.4) * 2 - 1)) - .22 * smooth(.55, .85, q(5.3)) + .10 * q(9); return v.clone().multiplyScalar(a).multiply(rad).add(o); };
-    const q = new THREE.IcosahedronGeometry(1, det).attributes.position, at = i => { const v = V().fromBufferAttribute(q, i).normalize(), x = V().crossVectors(v, Math.abs(v.y) < .9 ? UP : V(1, 0, 0)).normalize(), y = V().crossVectors(v, x), e = .05, p = F(v), n = F(v.clone().addScaledVector(x, e).normalize()).sub(F(v.clone().addScaledVector(x, -e).normalize())).cross(F(v.clone().addScaledVector(y, e).normalize()).sub(F(v.clone().addScaledVector(y, -e).normalize()))).normalize(); if (n.dot(v) < 0) n.negate(); return [p, n]; };
-    const w = col('#fff'); for (let i = 0; i < q.count; i += 3) { const T = [at(i), at(i + 1), at(i + 2)]; S.tri(T[0][0], T[1][0], T[2][0], w, undefined, T.map(t => t[1])); }
-  };
-  one(V(0, .12, 0), V(1, .72, .82), 9); one(V(.95, -.02, .35), V(.52, .42, .5), 5); one(V(-.75, -.05, .55), V(.34, .28, .4), 4); return S.geo();
 }
 /* ---------- テッポウユリ・ハイビスカス・ススキ・野の花 ---------- */
 function lily() {
@@ -324,10 +314,7 @@ export function plant(scene, small) {
   for (const [x, z] of palms) { solids.push({ x, z, r: .35 }); shade(x, z, 3.4, .45); }
   const ad = scatter(26, (x, z) => inland(x, z) > 17 && inland(x, z) < 34 && z > -90 && free(x, z, 4), () => .9 + r() * .7);
   place(adan(rng(4)), ad); for (const [x, z, s] of ad) { solids.push({ x, z, r: .8 * s }); shade(x, z, 2.4 * s, .6, .5); }
-  for (let k = 0; k < 4; k++) {
-    const rk = scatter(24, (x, z) => inland(x, z) > 8 && (z < -60 || r() < .12) && slope(x, z) < .6 && free(x, z, 4), () => .5 + r() * r() * 2.1);
-    place(rock(k + 30), rk); for (const [x, z, s] of rk) { solids.push({ x, z, r: 1.05 * s }); shade(x, z, 1.7 * s, .4, .8); }
-  }
+  out.rocks = placeRocks(scene, leafMat, solids, free, small);
   const hb = scatter(20, (x, z) => inland(x, z) > 30 && Math.abs(x - pathX(z)) < 26 && free(x, z, 4), () => .8 + r() * .5);
   place(hibiscus(12), hb.filter((_, i) => i % 2)); place(hibiscus(23), hb.filter((_, i) => !(i % 2))); for (const [x, z, s] of hb) { solids.push({ x, z, r: .9 * s }); shade(x, z, 1.8 * s, .4, .6); }
 

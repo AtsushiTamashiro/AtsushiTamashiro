@@ -143,7 +143,7 @@ function start(saved) {
     cam.position.set(pl.x + Math.cos(pl.yaw) * Math.sin(pl.bob * 4) * .018 * bob, pl.y + pl.eye + Math.sin(pl.bob * 8) * .022 * bob + (pl.sit && !calm ? Math.sin(t * .9) * .008 : 0), pl.z);
     cam.rotation.set(pl.pitch, pl.yaw + drift, 0, 'YXZ'); U.uCam.value.copy(cam.position); { const f = Math.max(0, Math.cos(pl.pitch * 1.15)); U.uFwd.value.set(-Math.sin(pl.yaw + drift) * f, -Math.cos(pl.yaw + drift) * f); }
     U.uCloudOff.value.addScaledVector(U.uWind.value, dt * .007);
-    sun(dt); flora.beam.rotation.y = t * .42; flora.beam.visible = U.uNight.value > .02; life.update(dt, t, pl); snd.update(t, gustAt(pl.x, pl.z), inland(pl.x, pl.z), U.uNight.value);
+    sun(dt); flora.beam.rotation.y = t * .42; flora.beam.visible = U.uNight.value > .02; life.update(dt, t, pl); flora.rocks.update(t, pl); snd.update(t, gustAt(pl.x, pl.z), inland(pl.x, pl.z), U.uNight.value);
     if (S.begun) { busy -= dt; if (busy < 0 && !$('bar').matches(':focus-within,:hover')) document.body.classList.add('idle'); }
   }
   function draw() { sky.update(S.goal !== null); castShadow(); post.render(scene, cam); }
@@ -152,7 +152,7 @@ function start(saved) {
     // 重い端末では草の量と解像度をそっと下げる
     if (S.adapt && raw < .5 && (warm += raw) > 1.5) { acc += raw; if (++cnt >= 45) { const ms = acc / cnt * 1000; acc = cnt = 0; if (ms > 24 && S.q > 0) quality(Math.max(0, S.q - (ms > 40 ? .35 : .2))); } }
   }
-  S.step = step; S.draw = draw; S.info = renderer.info; S.snd = snd; S.sky = sky; S.flora = flora;
+  S.step = step; S.draw = draw; S.info = renderer.info; S.snd = snd; S.sky = sky; S.flora = flora; S.life = life; S.U = U; S.cam = cam; S.scene = scene; S.grass = grass; S.gy = ground;
   // 最初の空を描きあげてから幕を開ける
   setMode(mode); S.t = 40; step(.001); const go = $('go'), begun = saved.begun;
   (function paint() { const k = sky.warm(S.fast || 3); if (k < 1) { go.textContent = `空を描いています ${Math.round(k * 100)}%`; return requestAnimationFrame(paint); } S.ready = true; go.disabled = false; go.textContent = '歩きはじめる'; if (begun) { begin(); addEventListener('pointerdown', () => snd.start(), { once: true }); } requestAnimationFrame(frame); })();

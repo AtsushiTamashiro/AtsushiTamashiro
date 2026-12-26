@@ -22,11 +22,10 @@ export function makeLand() {
       vec3 sand = mix(vec3(.47,.40,.285), vec3(.70,.63,.49), n2 * .5 + grain * .5) * (.9 + .2 * n1);
       float wet = smoothstep(.55, .05, vP.y + (n1 - .5) * .3); sand *= mix(1., .42, wet);
       // 琉球石灰岩:黒ずんだ表面と多孔質のくぼみ
-      vec3 q = vec3(vP.x, vP.y * 1.6, vP.z); float r1 = texture(uVol, q / 9.).r, r2 = texture(uVol, q / 2.6).g, r3 = texture(uVol, q / .8).g, rh = r1 * .55 + r2 * .3 + r3 * .15;
-      vec3 rock = mix(vec3(.075,.074,.066), vec3(.46,.44,.385), smoothstep(.28, .72, rh)) * (.75 + .5 * texture2D(uNoise, vec2(vP.x + vP.z, vP.y * 9.) / 40.).r);
+      float r1 = texture(uVol, vP / 9.).r;
       float isS = smoothstep(.38, .62, m.a + (tuft - .5) * .75), isR = smoothstep(.76, .60, n0.y + (r1 - .5) * .22);
-      vec3 c = mix(mix(grass, sand, isS), rock, isR);
-      n = bump(n, vP, mix(mix(n2 * .10 + n3 * .05, rip * .010 * (1. - wet) + grain * .022 + n2 * .09, isS), rh * 1.5, isR), mix(near, 1., isR));
+      vec3 c = mix(grass, sand, isS), nr = n0; float rh = 1.; if (isR > .01) c = mix(c, limestone(vP, nr, d, 9., rh), isR);
+      n = bump(n, vP, mix(mix(n2 * .10 + n3 * .05, rip * .010 * (1. - wet) + grain * .022 + n2 * .09, isS), 0., isR), near); n = normalize(mix(n, nr, isR));
       float cl = 1. - .82 * cloudShade(vP.xz), sh = d < 150. ? shadow(vP, m.b) : 1. - m.b * .85; sh *= mix(.30, 1., max(max(isS, isR), far));   // 草の根もとは葉の影のなか
       float ao = mix(mix(.62, 1., max(isS, far)), .45 + .7 * rh, isR) * (1. - .35 * m.b);
       // 草原は毛足があるので、逆光で明るく、順光で落ちつく

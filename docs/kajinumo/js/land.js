@@ -28,7 +28,7 @@ const noiseArr = new Float32Array(NT * NT);
   for (const n of noiseArr) { lo = Math.min(lo, n); hi = Math.max(hi, n); }
   for (let i = 0; i < noiseArr.length; i++) noiseArr[i] = (noiseArr[i] - lo) / (hi - lo);
 }
-function noiseAt(u, v) {
+export function noiseAt(u, v) {
   const x = (u - Math.floor(u)) * NT, y = (v - Math.floor(v)) * NT, ix = x | 0, iy = y | 0;
   const at = (i, j) => noiseArr[(j & 255) * NT + (i & 255)];
   return lerp(lerp(at(ix, iy), at(ix + 1, iy), x - ix), lerp(at(ix, iy + 1), at(ix + 1, iy + 1), x - ix), y - iy);
