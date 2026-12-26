@@ -1,0 +1,1 @@
+{ "name": "ねじはずし工房", "short_name": "ねじ工房", "start_url": "./", "display": "standalone", "orientation": "portrait", "background_color": "#17696c", "theme_color": "#17696c", "lang": "ja", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
