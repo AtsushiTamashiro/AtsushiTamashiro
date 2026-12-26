@@ -1,7 +1,7 @@
 // node docs/neji/tune.js — 図案や配色の規則を変えたら実行し、core.js の SEEDS を選び直す(同時に GEN も増やすこと)
 const fs = require('fs'), path = require('path'), C = require('./core.js'), LEVELS = 60;
 // 「同じ色があれば外し、なければ適当」という遊び方での勝率の狙い(%)。5面ごとに山場、その次は息抜き
-const goal = lv => lv < 13 ? [100, 100, 97, 92, 85, 78, 70, 62, 70, 48, 45, 38][lv - 1] : lv % 5 === 0 ? 10 : lv % 5 === 1 ? 55 : Math.max(20, 42 - lv * .35);
+const goal = lv => lv < 13 ? [100, 97, 85, 75, 62, 52, 45, 38, 45, 25, 28, 24][lv - 1] : lv % 5 === 0 ? 4 : lv % 5 === 1 ? 35 : Math.max(10, 24 - lv * .25);
 function rate(G, n) {
   let w = 0;
   for (let i = 0; i < n; i++) { const S = C.newState(G); while (!C.won(S) && !C.stuck(G, S)) { const o = G.screws.map((_, s) => s).filter(s => C.exposed(G, S, s)), m = o.filter(s => C.boxFor(G, S, G.screws[s].c) >= 0), a = m.length ? m : o; C.place(G, S, a[Math.random() * a.length | 0]); } w += C.won(S); }

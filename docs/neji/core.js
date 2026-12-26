@@ -1,13 +1,13 @@
 /* ねじはずし工房 — ルールとステージ生成(描画には依存しない。node からも読める)
    盤面は中心(0,0)・半径100の座標系。y は下向き。 */
 const Core = (() => {
-  const GEN = 1;            // 生成結果が変わる修正をしたら増やす(途中保存の互換判定)
+  const GEN = 2;            // 生成結果が変わる修正をしたら増やす(途中保存の互換判定)
   const R = 6.2;            // ねじの半径
   const HOLES = 3, BOXES = 4, SPARE = 5, SPARE_MAX = 7;
   const TAU = Math.PI * 2;
 
   // ステージごとの乱数の種。`node tune.js` が狙いの難しさに近いものを選んで書き込む
-  const SEEDS = [1000, 2000, 3000, 4000, 5073, 6050, 7043, 8000, 9010, 10060, 11087, 12088, 13046, 14089, 15042, 16040, 17031, 18001, 19076, 20079, 21004, 22033, 23018, 24044, 25017, 26078, 27064, 28042, 29006, 30027, 31015, 32064, 33029, 34016, 35052, 36018, 37036, 38009, 39030, 40015, 41042, 42023, 43005, 44075, 45017, 46016, 47083, 48046, 49053, 50077, 51043, 52020, 53083, 54047, 55056, 56081, 57017, 58032, 59001, 60025];
+  const SEEDS = [1000, 2000, 3000, 4000, 5047, 6039, 7018, 8004, 9014, 10034, 11021, 12016, 13014, 14039, 15019, 16047, 17088, 18047, 19024, 20032, 21065, 22004, 23068, 24046, 25023, 26037, 27026, 28073, 29018, 30024, 31019, 32003, 33004, 34002, 35006, 36027, 37035, 38033, 39030, 40001, 41041, 42002, 43002, 44059, 45026, 46066, 47049, 48001, 49016, 50002, 51076, 52011, 53019, 54016, 55006, 56020, 57079, 58046, 59053, 60082];
 
   const rngOf = seed => { let a = seed * 2654435761 >>> 0; return () => {
     a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
@@ -88,18 +88,18 @@ const Core = (() => {
       for (let i = 0; i < n; i++) { const y = -80 + g * (i + .5); b.bar(-78, y, 78, y, 10.5, i % 2 ? [0, .5, 1] : [0, .3, .7, 1], i % 2 ? 1 : 2); }
       for (let i = 0; i < n - 1; i++) { const x = -80 + g * (i + 1); b.bar(x, -84, x, 84, 9, [0, .5, 1], 0); }
       b.bar(-60, 60, 60, -60, 9.5, [0, .5, 1], 1); if (d > .3) b.bar(-60, -60, 60, 60, 9.5, [0, .25, .75, 1], 2);
-      if (d > .6) b.braces(3);
+      if (d > .45) b.braces(d > .6 ? 5 : 4);
     },
     frames(b, d) {
       const n = d > .5 ? 7 : 5;
       for (let i = 0; i < n; i++) { const s = [3, 4, 3, 5, 3, 4, 3][i]; b.poly(s, 86 - i * (62 / n), -Math.PI / 2 + i * .52, 8.6, i % 3, i < 2 || i === 3 && d > .3); }
-      b.disc(0, 0, 13, 2); if (d > .6) b.braces(3);
+      b.disc(0, 0, 13, 2); if (d > .15) b.braces(d > .6 ? 4 : 2);
     },
     wheel(b, d) {
-      const n = d > .7 ? 20 : d > .35 ? 16 : 10;
-      const ring = (n, r, off, inner, tone) => { for (let i = 0; i < n; i++) { const a = (i + off) / n * TAU, c = Math.cos(a), s = Math.sin(a); b.bar(c * 12, s * 12, c * r, s * r, 9.2, i % inner ? [1] : [.45, 1], tone(i)); } };
-      ring(n, 88, 0, 2, i => i % 2); if (d > .35) ring(Math.round(n * .6), 69, .4, 3, i => i % 2 ? 2 : 0);
-      ring(d > .7 ? 8 : 6, d > .35 ? 52 : 60, .25, 2, i => i % 2 ? 1 : 2); ring(4, 40, .1, 9, () => 0); b.disc(0, 0, 17, 2);
+      const n = d > .7 ? 18 : d > .35 ? 16 : 10, two = d > .35 ? 1 : 2;   // two=1 なら全部の板の根元にも、隠れたねじを打つ
+      const ring = (n, r, off, inner, tone) => { for (let i = 0; i < n; i++) { const a = (i + off) / n * TAU, c = Math.cos(a), s = Math.sin(a); b.bar(c * 12, s * 12, c * r, s * r, 9.2, i % inner ? [1] : [r > 80 ? .5 : .42, 1], tone(i)); } };
+      ring(n, 88, 0, two, i => i % 2); if (d > .35) ring(Math.round(n * .6), 69, .4, 3, i => i % 2 ? 2 : 0);
+      ring(d > .7 ? 8 : 6, d > .35 ? 52 : 60, .25, 2, i => i % 2 ? 1 : 2); ring(4, 40, .1, 9, () => 0); b.disc(0, 0, 17, 2); if (d > .35) b.braces(d > .7 ? 5 : 3, 70);
     },
     rocket(b, d) {
       for (const [x, y] of [[-78, -62], [76, -40], [-82, 14], [80, 26]]) b.disc(x, y, 11, 0);
@@ -115,7 +115,7 @@ const Core = (() => {
       ring(d > .5 ? 10 : 8, 70, 0, 0); ring(6, 42, .3, 1);
       const n = d > .4 ? 6 : 5;
       for (let i = 0; i < n; i++) { const a = i / n * TAU - Math.PI / 2, c = Math.cos(a), s = Math.sin(a), e = [c * 86, s * 86]; for (const k of d > .4 ? [-1, 1] : [i % 2 ? 1 : -1]) b.curve([c * 8, s * 8], [c * 46 - s * k * 44, s * 46 + c * k * 44], e, 8, k > 0 ? [.55, 1] : [.4, .8], k > 0 ? 0 : 1); }
-      b.disc(0, 0, 18, 2);
+      b.disc(0, 0, 18, 2); if (d > .3) b.braces(d > .6 ? 6 : 3, 76);
     },
     saturn(b, d) {
       for (const [x, y] of [[-70, -66], [74, 64], [62, -76], [-80, 58]]) b.disc(x, y, x === -70 ? 15 : 11, x > 0 ? 0 : 2);
@@ -201,12 +201,12 @@ const Core = (() => {
     for (let n = planks.reduce((s, p) => s + p.at.length, 0); n % HOLES; n--) planks.reduce((m, p) => p.at.length >= m.at.length ? p : m).at.pop();
     const screws = []; planks.forEach((p, i) => { p.screws = p.at.map(([x, y]) => screws.push({ p: i, x, y, c: -1 }) - 1); delete p.at; });
     for (const w of screws) w.under = planks.map((p, i) => i).filter(i => i > w.p && sdf(planks[i], w.x, w.y) < R * .3);
-    const colors = shuffle([0, 1, 2, 3, 4, 5, 6, 7], rnd).slice(0, [3, 4, 5, 5, 6, 6, 7, 7][lv - 1] || 8);
+    const colors = shuffle([0, 1, 2, 3, 4, 5, 6, 7], rnd).slice(0, [3, 5, 6, 6, 7, 7, 8, 8][lv - 1] || 8);
     const total = screws.length / HOLES, queue = []; while (queue.length < total) queue.push(...shuffle([...colors], rnd)); queue.length = total;
     const G = { lv, name, d, planks, screws, queue }, S = newState(G), left = {}, sol = [];
     for (const c of queue) left[c] = (left[c] || 0) + HOLES;
-    const dump = .12 + d * .3, cap = d < .2 ? 2 : d < .55 ? 3 : 4;
-    const dig = lv < 4 ? 0 : Math.min(1, .55 + d * .6); let goal = -1;
+    const dump = .16 + d * .34, cap = d < .1 ? 2 : d < .3 ? 3 : d < .7 ? 4 : 5;
+    const dig = lv < 3 ? 0 : Math.min(1, .6 + d * .6); let goal = -1;
     while (!won(S)) {
       // 難しいほど「奥の1本」を狙って掘り進む順にする → 今ほしい色が下に、当分いらない色が上に残る
       let open = screws.map((_, s) => s).filter(s => exposed(G, S, s));
