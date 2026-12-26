@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>かじぬもー</title>
+<meta name="claude:search" content="沖縄の岬の草原を歩くだけのアンビエントゲーム。風が草を渡り、アジサシやアマサギが飛び、朝・昼・夕・夜がゆっくりめぐる。目的もスコアもない。簡素で明るい南国の3D風景、風と波と琉球音階の音。Ambient walking simulator, Okinawan meadow, wind and birds.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#cbeef0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23bfe9ea'/%3E%3Ccircle cx='21' cy='11' r='4' fill='%23fff'/%3E%3Cpath d='M0 23q9-7 18-3t14-1v13H0z' fill='%2362ab58'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light;--ink:#12403f;--paper:#f8fcf8}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#cbeef0;color:var(--ink);font:500 16px/1.7 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:grab}
+#view:active{cursor:grabbing}
+.idle #view{cursor:none}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(9vh,36px) 24px 24px;text-align:center;transition:opacity 1.6s,visibility 1.6s}
+h1{margin:0;font-size:clamp(40px,8vw,68px);font-weight:500;line-height:1.1;letter-spacing:.08em;text-indent:.08em}
+#title p{margin:14px 0 0}
+button{font:inherit;color:var(--ink);background:var(--paper);border:0;border-radius:99px;min-height:44px;padding:0 18px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #0f7f86;outline-offset:3px}
+#go{margin-top:auto;margin-bottom:max(5vh,env(safe-area-inset-bottom,0px));min-height:54px;padding:0 34px;background:#12403f;color:#fff;font-size:18px}
+#go:disabled{opacity:.7;cursor:default}
+.play #title{opacity:0;visibility:hidden}
+#bar{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 12px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity 1s,visibility 1s}
+.play #bar{opacity:1;visibility:visible}
+.play.idle #bar{opacity:0}
+#bar button{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;font-size:15px}
+#bar button[aria-pressed=true]{background:#12403f;color:#fff}
+#sundot{width:18px;height:18px;border-radius:50%;border:1.5px solid currentColor;position:relative;flex:none}
+#sundot::after{content:"";position:absolute;left:50%;top:-4px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#e8862e}
+#hint{position:fixed;left:0;right:0;top:calc(22px + env(safe-area-inset-top,0px));margin:auto;width:fit-content;max-width:calc(100% - 32px);padding:8px 20px;border-radius:22px;background:var(--paper);font-size:15px;text-align:center;text-wrap:balance;opacity:0;transition:opacity 1.4s 1s;pointer-events:none}
+.play #hint{opacity:1}.play #hint.gone{opacity:0;transition-delay:0s}
+#hint b{display:inline-block;font-weight:500}.t{display:none}@media(pointer:coarse){.t{display:inline}.k{display:none}}
+#stick{display:none;position:fixed;width:104px;height:104px;margin:-52px;border-radius:50%;border:2px solid #ffffffb0;pointer-events:none}
+#stick i{position:absolute;inset:30px;border-radius:50%;background:#ffffffc8}
+@media(max-width:480px){#bar{gap:6px}#bar button{padding:0 14px}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="-1" aria-label="風の吹く沖縄の草原。遠くに海と白い灯台が見える"></canvas>
+<main id="title">
+  <h1>かじぬもー</h1>
+  <p>沖縄のことばで「風の草原」</p>
+  <button id="go" disabled>風を待っています</button>
+  <p id="sorry" hidden>この端末では3D表示(WebGL)を使えないため、草原を映せませんでした。</p>
+</main>
+<p id="hint"><span class="k">W A S D で歩く、ドラッグで見まわす、Space ですわる</span><span class="t"><b>左側をなぞって歩く、</b><b>右側をなぞって見まわす</b></span></p>
+<nav id="bar" aria-label="草原の操作" inert>
+  <button id="auto" aria-pressed="false">おまかせ散歩</button>
+  <button id="sit" aria-pressed="false">すわる</button>
+  <button id="time" aria-label="時間をすすめる"><i id="sundot"></i><span>ひる</span></button>
+  <button id="snd" aria-pressed="true">音</button>
+  <button id="mus" aria-pressed="true">音楽</button>
+</nav>
+<div id="stick"><i></i></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
