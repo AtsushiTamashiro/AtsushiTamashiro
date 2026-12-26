@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>ねじはずし工房</title>
+<meta name="claude:search" content="ねじはずし工房 is a casual screw-removal puzzle game (screw jam, wood nuts and bolts style) in Japanese. The player taps screws holding stacked wooden planks, sorting them by colour into toolboxes with five spare holes, across 60 stages such as a rocket, a dinosaur and Saturn. It looks like a teal pegboard workshop with wooden planks, and has a drill, hammer, magnet and undo.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="重なった木の板のねじを、同じ色の工具箱へ。全60ステージのねじ外しパズル。">
+<link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;900&display=swap">
+<style>
+:root{color-scheme:light;--wall:#17696c;--ink:#3b1d0c;--cream:#fff3dc;--wood:#c9793a;--red:#e2383f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--wall) radial-gradient(circle at 50% 50%,#0f5254 0 2.6px,transparent 3.2px) 50% 0/26px 26px;color:var(--ink);font:700 16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,canvas:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+#app{position:relative;height:100%;display:flex;flex-direction:column}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+header,footer{position:relative;z-index:1;width:100%;max-width:620px;margin:0 auto;display:flex;align-items:center;gap:8px;pointer-events:none}
+header>*,footer>*{pointer-events:auto}
+header{padding:8px 12px;color:#fff}
+h1{flex:1;margin:0;text-align:center;font-size:19px;font-weight:900;line-height:1.2;pointer-events:none}
+h1 small{display:block;font-size:13px;font-weight:700;color:#cdeeea}
+.ic{width:44px;height:44px;padding:9px;border-radius:14px;background:#0f5254;color:#fff}
+.ic svg{display:block;width:26px;height:26px}
+footer{margin-top:auto;padding:0 12px 12px;justify-content:center;gap:clamp(8px,3vw,20px)}
+.tool{position:relative;flex:0 1 84px;height:78px;padding:6px 2px 4px;border-radius:20px;background:var(--cream);box-shadow:inset 0 -5px #e4c795,0 4px #7a3d14;font-size:13px;line-height:1.2}
+.tool svg{display:block;width:42px;height:42px;margin:0 auto}
+.tool b{position:absolute;top:-7px;right:-5px;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:#168a43;color:#fff;font-weight:900;font-size:15px;line-height:26px}
+.tool:active{transform:translateY(3px);box-shadow:inset 0 -3px #e4c795,0 1px #7a3d14}
+.tool[disabled]{filter:grayscale(1) brightness(.82);cursor:default}
+.tool[aria-pressed=true]{background:#ffd84a;box-shadow:inset 0 -5px #dba50f,0 0 0 4px #fff}
+#tip{position:absolute;z-index:1;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:6px 16px;border-radius:18px;background:#fff;box-shadow:0 3px #0b4244;font-size:15px;text-align:center;pointer-events:none}
+#tip:empty{display:none}
+dialog{width:min(420px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:22px 20px 24px;border:0;border-radius:28px;background:var(--cream);color:var(--ink);box-shadow:inset 0 -8px #e4c795,0 10px 0 #7a3d14;text-align:center}
+dialog::backdrop{background:#062c2dcc}
+dialog h2{margin:0 0 4px;font-size:32px;font-weight:900;line-height:1.15}
+dialog p{margin:6px 0 16px}
+.btn{display:block;width:100%;min-height:52px;margin-top:10px;padding:8px 16px;border-radius:18px;background:#fff;box-shadow:inset 0 -4px #ecd9b6;font-size:17px;font-weight:900}
+.btn.go{background:var(--red);color:#fff;box-shadow:inset 0 -5px #a81f2a}
+.btn:active{transform:translateY(2px)}
+.btn[hidden]{display:none}
+#stars{display:flex;justify-content:center;gap:6px;margin:10px 0 0}
+#stars svg{width:72px;height:72px;fill:#e0cda8}#stars svg.on{fill:#f7b500}
+#grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0 4px;padding:2px;max-height:max(130px,100dvh - 420px);overflow-y:auto}
+#grid button{height:56px;padding:0;border-radius:14px;background:var(--wood);color:#fff;box-shadow:inset 0 -4px #96501d;font-size:19px;font-weight:900;line-height:1.1}
+#grid button[disabled]{background:#e6d3ae;color:#8d734d;box-shadow:none;cursor:default}
+#grid .now{background:var(--red);box-shadow:inset 0 -4px #a81f2a}
+#grid i{display:block;height:14px;font:700 13px/14px sans-serif;color:#ffe27a;letter-spacing:1px}
+@media(max-height:560px){.tool{height:58px}.tool svg{width:30px;height:30px}header{padding:4px 12px}}
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:pop .28s cubic-bezier(.3,1.5,.6,1)}#stars .on{animation:pop .4s backwards cubic-bezier(.3,1.6,.6,1)}#stars .on:nth-child(2){animation-delay:.15s}#stars .on:nth-child(3){animation-delay:.3s}}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv" tabindex="0" role="application" aria-label="ねじの盤面。左右キーでねじを選び、Enterで外します"></canvas>
+  <header>
+    <button class="ic" id="menu" aria-label="ステージ選択と設定"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <h1><span id="name"></span><small id="left"></small></h1>
+    <button class="ic" id="undo" aria-label="1手もどす"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 4 9l5 5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  </header>
+  <div id="tip" role="status"></div>
+  <footer>
+    <button class="tool" id="drill"><svg viewBox="0 0 48 48"><path d="M36 13h9l2 3-2 3h-9z" fill="#8b98a5"/><path d="M8 6h22a7 7 0 0 1 7 7v6a5 5 0 0 1-5 5H8a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z" fill="#e2383f"/><path d="M8 6h22a7 7 0 0 1 7 7H4v-3a4 4 0 0 1 4-4z" fill="#ff6a62"/><path d="m9 24 11 0-3 12H8z" fill="#a81f2a"/><rect x="4" y="35" width="19" height="9" rx="3" fill="#3f4852"/><path d="M20 25h5l-3 6h-3z" fill="#3f4852"/></svg>ドリル<b></b></button>
+    <button class="tool" id="hammer" aria-pressed="false"><svg viewBox="0 0 48 48"><path d="m24 19 5 4-17 22-7-5z" fill="#c9793a"/><path d="m24 19 2.5 2L8 43l-3-3z" fill="#e79a55"/><path d="M19 3 43 21l-8 11L11 14z" fill="#7a4420"/><path d="M19 3 43 21l-3 4L16 7z" fill="#a8652f"/></svg>ハンマー<b></b></button>
+    <button class="tool" id="magnet"><svg viewBox="0 0 48 48"><path d="M6 6h12v18a6 6 0 0 0 12 0V6h12v18a18 18 0 0 1-36 0z" fill="#e2383f"/><path d="M6 6h12v9H6zM30 6h12v9H30z" fill="#dfe6ec"/><path d="M6 24h5a13 13 0 0 0 13 13v5A18 18 0 0 1 6 24z" fill="#ff6a62"/></svg>じしゃく<b></b></button>
+  </footer>
+</div>
+
+<dialog id="dWin" aria-labelledby="wT"><h2 id="wT">クリア!</h2><div id="stars"></div><p id="wP"></p><button class="btn go" id="wNext">つぎのステージ</button><button class="btn" id="wAgain">もう一度</button></dialog>
+<dialog id="dStuck" aria-labelledby="sT"><h2 id="sT">行きづまり</h2><p>予備の穴がいっぱいで、入れられるねじがありません。</p><button class="btn go" id="sUndo"></button><button class="btn" id="sDrill">ドリルで穴をふやす</button><button class="btn" id="sMagnet">じしゃくで箱をうめる</button><button class="btn" id="sHammer">ハンマーで板をこわす</button><button class="btn" id="sRetry">はじめからやり直す</button></dialog>
+<dialog id="dMenu" aria-labelledby="mT"><h2 id="mT">ステージ</h2><div id="grid"></div><button class="btn" id="mSound"></button><button class="btn" id="mShape"></button><button class="btn" id="mRetry">このステージをやり直す</button><button class="btn go" id="mClose">ゲームにもどる</button></dialog>
+
+<script src="core.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
