@@ -1,5 +1,6 @@
 // 琉球石灰岩。割れ面、稜線、雨水の溝、溶けた穴、波が削ったくびれを順に刻む
 import * as THREE from '../vendor/three.module.min.js';
+import { nearSite } from './houses.js';
 import { rng, lerp, clamp, smooth, ground, inland, slope, shade, sandAt, pathX } from './land.js';
 
 const hs = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -40,7 +41,7 @@ const KINDS = [
 export function placeRocks(scene, mat, solids, free, small) {
   const r = rng(404), L = KINDS.map(() => []), peb = [[], [], []], list = [], UP = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), n = new THREE.Vector3();
   const put = (x, z, s, k, tilt) => { n.set(ground(x - .8, z) - ground(x + .8, z), 1.6 / tilt, ground(x, z - .8) - ground(x, z + .8)).normalize(); q.setFromUnitVectors(UP, n).multiply(q2.setFromAxisAngle(UP, r() * 6.283)); return M.clone().compose(new THREE.Vector3(x, ground(x, z) - .10 * s, z), q, new THREE.Vector3(s, s * (.85 + r() * .3), s)); };
-  const rock = (x, z, s, k = r() * 5 | 0) => { L[k].push(put(x, z, s, k, .6)); list.push({ x, z, s, k }); solids.push({ x, z, r: .98 * s }); shade(x, z, Math.max(1.75 * s, 1.7), .45, .9); for (let i = 0, m = 5 + s * 7 | 0; i < m; i++) { const a = r() * 6.283, d = s * (1.0 + r() * r() * 1.6); peb[r() * 3 | 0].push(put(x + Math.cos(a) * d, z + Math.sin(a) * d, .05 + r() * r() * .26 * Math.min(s, 1.6), 0, 1)); } };
+  const rock = (x, z, s, k = r() * 5 | 0) => { if (nearSite(x, z, 1.2 + s * .6)) return; L[k].push(put(x, z, s, k, .6)); list.push({ x, z, s, k }); solids.push({ x, z, r: .98 * s }); shade(x, z, Math.max(1.75 * s, 1.7), .45, .9); for (let i = 0, m = 5 + s * 7 | 0; i < m; i++) { const a = r() * 6.283, d = s * (1.0 + r() * r() * 1.6); peb[r() * 3 | 0].push(put(x + Math.cos(a) * d, z + Math.sin(a) * d, .05 + r() * r() * .26 * Math.min(s, 1.6), 0, 1)); } };
   const cluster = (x, z, s, k) => { rock(x, z, s, k); const m = 2 + (r() * 4 | 0); for (let i = 0; i < m; i++) { const a = r() * 6.283, d = s * (1.5 + r() * 1.5), X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (inland(X, Z) > 7 && Math.abs(X - pathX(Z)) > 2.6) rock(X, Z, s * (.25 + r() * .4)); } };
   for (const [z, o, s, k] of [[-8, -7.5, 1.35, 1], [-62, 8, 1.9, 0], [-104, -8.5, 1.7, 3], [-128, 9, 1.5, 4]]) cluster(pathX(z) + o, z, s, k);      // 小道から見える岩場
   for (let t = 0, c = 0; c < 17 && t < 9000; t++) { const x = (r() - .5) * 480, z = (r() - .5) * 480, d = inland(x, z); if (d > 8 && d < 70 && (z < -40 || r() < .10) && slope(x, z) < .6 && free(x, z, 6)) { cluster(x, z, .9 + r() * r() * 1.9); c++; } }

@@ -5,6 +5,7 @@ import { makeLand, makeSea } from './scenery.js';
 import { makeSky, light, cl } from './sky.js';
 import { makeShadow, makePost } from './post.js';
 import { makeGrass, makeUnder, plant, solids } from './flora.js';
+import { collide, blocked, wayOut } from './houses.js';
 import { makeLife } from './life.js';
 import { Sound } from './audio.js';
 
@@ -19,7 +20,7 @@ function start(saved) {
   renderer.autoClear = false; renderer.setClearColor(0, 1); renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .1, 9500);
 
-  const pl = { x: START.x, z: START.z, yaw: Math.atan2(START.x - LIGHT.x, START.z - LIGHT.z) - .3, pitch: -.03, v: 0, bob: 0, eye: 1.62, sit: false, auto: false, hold: 0, turn: 0, ...(saved.pl || {}) };
+  const pl = { x: START.x, z: START.z, yaw: Math.atan2(START.x - LIGHT.x, START.z - LIGHT.z) + .05, pitch: -.03, v: 0, bob: 0, eye: 1.62, sit: false, auto: false, hold: 0, turn: 0, ...(saved.pl || {}) };
   const flora = plant(scene, touch); bakeMap();
   const sky = makeSky(renderer, touch), post = makePost(renderer, touch ? 2 : 4), castShadow = makeShadow(renderer, scene), k = touch ? .5 : 1;
   scene.add(sky.dome, makeLand(), makeSea(), ...makeUnder());
@@ -96,15 +97,17 @@ function start(saved) {
     let sp = keys.has('run') || Math.hypot(stick.x, stick.y) > .97 ? 4.4 : 2.3;
     if (pl.auto) {
       // おまかせ散歩:気ままに曲がり、海や岩が近づけば向きを変える
-      f = 1; s = 0; sp = 1.9; const clear = a => { let c = 0; for (let d = 3; d <= 24; d += 3) { const x = pl.x - Math.sin(a) * d, z = pl.z - Math.cos(a) * d; if (inland(x, z) < 14 || slope(x, z) > .6 || solids.some(o => Math.hypot(o.x - x, o.z - z) < o.r + 1.2)) break; c = d; } return c; };
+      f = 1; s = 0; sp = 1.9; const clear = a => { let c = 0; for (let d = 3; d <= 24; d += 3) { const x = pl.x - Math.sin(a) * d, z = pl.z - Math.cos(a) * d; if (inland(x, z) < 14 || slope(x, z) > .6 || solids.some(o => Math.hypot(o.x - x, o.z - z) < o.r + 1.2) || blocked(x, z, 1.4) || blocked(pl.x - Math.sin(a) * (d - 1.5), pl.z - Math.cos(a) * (d - 1.5), .9)) break; c = d; } return c; };
       let want = .16 * Math.sin(t * .13) + .1 * Math.sin(t * .31 + 2); const c0 = clear(pl.yaw);
       if (c0 < 21) { let best = -1, dir = 0; for (const a of [.5, -.5, 1, -1, 1.6, -1.6, 2.4, -2.4, 3.1]) { const c = clear(pl.yaw + a) - Math.abs(a) * 2 + (Math.sign(a) === Math.sign(pl.turn) ? 3 : 0); if (c > best) { best = c; dir = a; } } want = Math.sign(dir) * (c0 < 9 ? .55 : .3); }
+      const exit = wayOut(pl.x, pl.z); if (exit !== null) { const e = exit - pl.yaw; want = clamp(Math.atan2(Math.sin(e), Math.cos(e)) * 1.5, -1.3, 1.3); }
       pl.turn = lerp(pl.turn, pl.hold > 0 ? 0 : want, Math.min(1, dt * 1.2)); pl.yaw += pl.turn * dt; if (!pl.hold) pl.pitch = lerp(pl.pitch, -.02 + .05 * Math.sin(t * .09), dt * .4);
     }
     const l = Math.max(1, Math.hypot(f, s)), sn = Math.sin(pl.yaw), cs = Math.cos(pl.yaw), k = Math.min(1, dt * 5);
     vx = lerp(vx, (-sn * f + cs * s) / l * sp, k); vz = lerp(vz, (-cs * f - sn * s) / l * sp, k);
     let nx = pl.x + vx * dt, nz = pl.z + vz * dt;
     for (const o of solids) { const dx = nx - o.x, dz = nz - o.z, d = Math.hypot(dx, dz), R = o.r + .35; if (d < R && d > 0) { nx = o.x + dx / d * R; nz = o.z + dz / d * R; } }
+    [nx, nz] = collide(nx, nz, .35);
     const ox = pl.x, oz = pl.z; if (can(nx, nz)) { pl.x = nx; pl.z = nz; } else if (can(nx, pl.z)) pl.x = nx; else if (can(pl.x, nz)) pl.z = nz;
     const mv = Math.hypot(pl.x - ox, pl.z - oz); pl.v = lerp(pl.v, mv / Math.max(dt, .001), k); pl.bob += mv; foot += mv;
     if (foot > (sp > 3 ? 1.05 : .78)) { foot = 0; snd.step(sandAt(pl.x, pl.z), sp > 3); }

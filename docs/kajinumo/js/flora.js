@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { mat, U } from './shaders.js';
 import { placeRocks } from './rocks.js';
+import { prepare, makeHouses, nearSite } from './houses.js';
 import { rng, ground, inland, sandAt, slope, shade, pathX, LIGHT, START, lerp, clamp, smooth } from './land.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
@@ -222,6 +223,14 @@ function gajumaru(seed, leaves) {
   }
   return S.geo();
 }
+/* ---------- フクギ:まっすぐ立ち、厚い葉がすきまなく茂る ---------- */
+function fukugi(seed, leaves) {
+  const S = new Shape(), r = rng(seed), W = y => 1.30 * Math.pow(Math.sin(Math.PI * clamp((y - .25) / 6.6 * .86 + .10)), .55) * (1 + .10 * Math.sin(y * 3 + seed));
+  S.mt = [BARK, .6]; S.tube(Array.from({ length: 8 }, (_, i) => V(.05 * Math.sin(i * 1.3), i * .8 - .2, .05 * Math.cos(i * 1.7))), t => .15 * (1 - .75 * t) + .05 * Math.exp(-t * 14), mix('#6d6254', '#857969', r()), () => 0, 9, .3);
+  for (let i = 0; i < leaves; i++) { const y = .3 + r() * 6.5, a = r() * 6.283, q = Math.pow(r(), .28), R = W(y) * q * (1 + .16 * Math.sin(a * 3 + y * 2.2 + seed)), out = V(Math.cos(a), .25, Math.sin(a)); S.mt = [LEAF, clamp(.10 + .9 * q * q * q * smooth(-.6, 1.8, y), .12, 1)];
+    const dir = ball(r).addScaledVector(out, .8); dir.y = dir.y * .6 + .22; dir.normalize(); const g = r() < .06 ? mix('#7d9a3c', '#97ad4e', r()) : mix('#1f3d1b', '#3c5f29', r()); S.leaf(V(Math.cos(a) * R, y, Math.sin(a) * R), dir, V((r() - .5) * .9 + out.x * .5, 1, (r() - .5) * .9 + out.z * .5).normalize(), .20 + r() * .08, .062 + r() * .016, g, g, .02 + .02 * y, .05); }
+  return S.geo();
+}
 /* ---------- テッポウユリ・ハイビスカス・ススキ・野の花 ---------- */
 function lily() {
   const S = new Shape(), r = rng(3), g = col('#4c6a2c'), w = col('#f6f4ea'), w2 = col('#b9c793');
@@ -290,13 +299,13 @@ function lighthouse() {
 
 /* ---------- 植えつけ ---------- */
 export function plant(scene, small) {
-  const r = rng(99), out = {};
+  prepare(); const r = rng(99), out = {};
   const place = (geo, spots, cast = true) => {
     const m = new THREE.InstancedMesh(geo, leafMat, spots.length), M = new THREE.Matrix4(), q = new THREE.Quaternion();
     spots.forEach(([x, z, s, a, dy = 0], i) => { m.setMatrixAt(i, M.compose(V(x, ground(x, z) + dy, z), q.setFromAxisAngle(UP, a), V(s, s, s))); });
     m.computeBoundingSphere(); m.boundingSphere.radius += 3; m.frustumCulled = spots.length === 1; if (cast) m.layers.enable(1); scene.add(m); return m;
   };
-  const free = (x, z, gap) => Math.abs(x - pathX(z)) > gap && solids.every(o => Math.hypot(o.x - x, o.z - z) > gap + o.r) && Math.hypot(x - LIGHT.x, z - LIGHT.z) > 14;
+  const free = (x, z, gap) => !nearSite(x, z, gap) && Math.abs(x - pathX(z)) > gap && solids.every(o => Math.hypot(o.x - x, o.z - z) > gap + o.r) && Math.hypot(x - LIGHT.x, z - LIGHT.z) > 14;
   const scatter = (n, ok, sc) => { const L = []; for (let t = 0; L.length < n && t < n * 400; t++) { const x = (r() - .5) * 500, z = (r() - .5) * 500; if (ok(x, z)) { L.push([x, z, sc(), r() * 6.283]); } } return L; };
 
   // 目じるしの一本木。歩きはじめから右手に見える
@@ -304,9 +313,12 @@ export function plant(scene, small) {
   for (let z = START.z - 48; z < START.z - 18; z += 2) for (let o = 13; o < 30; o += 2) { const h = ground(pathX(z) + o, z); if (h > th) { th = h; tx = pathX(z) + o; tz = z; } }
   const tree = [[tx, tz, 1.2, 1]]; place(gajumaru(5, small ? 26000 : 52000), tree);
   solids.push({ x: tx, z: tz, r: 2 });
+  // 民家と、それを台風から守るフクギの並木
+  const hs = makeHouses(scene, leafMat, small), fk = [fukugi(41, small ? 3600 : 7000), fukugi(42, small ? 3600 : 7000)];
+  for (const k of [0, 1]) { const m = place(fk[k], hs.fukugi.filter((_, i) => i % 2 === k)); m.frustumCulled = true; } for (const [x, z, s] of hs.fukugi) { solids.push({ x, z, r: .35 }); shade(x, z, 2.6 * s, .6); }
   const more = scatter(3, (x, z) => inland(x, z) > 45 && slope(x, z) < .35 && free(x, z, 22), () => .85 + r() * .35), g2 = gajumaru(17, small ? 9000 : 18000); for (const t of more) { place(g2, [t]); solids.push({ x: t[0], z: t[1], r: 1.4 }); shade(t[0], t[1], 7, .7, .35); }
   solids.push({ x: tx, z: tz, r: 1.6 }); shade(tx, tz, 8.5, .72, .35); out.tree = tree[0];
-  const near = [[START.x - 10, START.z - 20, 1.1, 2.6], [START.x - 14, START.z - 16, .9, .4], [START.x - 12.5, START.z - 25, 1.22, 4.2]];
+  const near = [[START.x - 17, START.z - 18, 1.1, 2.6], [START.x - 20, START.z - 16, .9, .4], [START.x - 19.5, START.z - 21, 1.22, 4.2]];
   const palms = [...near];
   for (let c = 0; c < 9; c++) { const [s] = scatter(1, (x, z) => inland(x, z) > 20 && inland(x, z) < 75 && z > -70 && free(x, z, 12), () => 1); if (s) for (let k = 0; k < 3; k++) palms.push([s[0] + (r() - .5) * 9, s[1] + (r() - .5) * 9, .85 + r() * .45, r() * 6.283]); }
   const pa = palms.filter((_, i) => i % 2), pb = palms.filter((_, i) => !(i % 2));
@@ -316,7 +328,7 @@ export function plant(scene, small) {
   place(adan(rng(4)), ad); for (const [x, z, s] of ad) { solids.push({ x, z, r: .8 * s }); shade(x, z, 2.4 * s, .6, .5); }
   out.rocks = placeRocks(scene, leafMat, solids, free, small);
   const hb = scatter(20, (x, z) => inland(x, z) > 30 && Math.abs(x - pathX(z)) < 26 && free(x, z, 4), () => .8 + r() * .5);
-  place(hibiscus(12), hb.filter((_, i) => i % 2)); place(hibiscus(23), hb.filter((_, i) => !(i % 2))); for (const [x, z, s] of hb) { solids.push({ x, z, r: .9 * s }); shade(x, z, 1.8 * s, .4, .6); }
+  hb.push(...hs.flowers); place(hibiscus(12), hb.filter((_, i) => i % 2)); place(hibiscus(23), hb.filter((_, i) => !(i % 2))); for (const [x, z, s] of hb) { solids.push({ x, z, r: .9 * s }); shade(x, z, 1.8 * s, .4, .6); }
 
   const lil = [], patches = [[START.x + 5, START.z - 13], ...scatter(26, (x, z) => inland(x, z) > 35 && free(x, z, 3), () => 1)];
   for (const [px, pz] of patches) for (let k = 0; k < 15; k++) { const a = r() * 6.283, R = Math.sqrt(r()) * 4.2, x = px + Math.cos(a) * R, z = pz + Math.sin(a) * R; if (sandAt(x, z) < .2) lil.push([x, z, .85 + r() * .45, r() * 6.283]); }

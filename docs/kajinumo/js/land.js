@@ -104,6 +104,20 @@ export function shade(x, z, r, amt, grassAmt = 0) {
     const k = j * N + i; SH[k] = Math.max(SH[k], f * amt); G[k] *= 1 - f * grassAmt;
   }
 }
+// 家の敷地をならす。まわりの斜面へはなめらかにつなぐ
+export function level(x, z, hw, hd, a, h, blend) {
+  const c = Math.cos(a), s = Math.sin(a);
+  for (let k = 0; k < N * N; k++) {
+    const X = ((k % N + .5) / N - .5) * SIZE - x, Z = (((k / N | 0) + .5) / N - .5) * SIZE - z; if (X * X + Z * Z > 900) continue;
+    const d = Math.hypot(Math.max(Math.abs(X * c - Z * s) - hw, 0), Math.max(Math.abs(X * s + Z * c) - hd, 0)); H[k] = lerp(h, H[k], smooth(1.4, 1.4 + blend, d)); G[k] *= smooth(-.2, 1.3, d);
+  }
+}
+export function lane(L, w) {
+  for (let k = 0; k < N * N; k++) {
+    const x = ((k % N + .5) / N - .5) * SIZE, z = (((k / N | 0) + .5) / N - .5) * SIZE; if (Math.abs(x) > 60 || Math.abs(z) > 60) continue;
+    let d = 9; for (const p of L) d = Math.min(d, Math.hypot(p[0] - x, p[1] - z)); const f = 1 - smooth(w * .4, w * 1.6, d + hill(x, z, 6, .5) * .5); SA[k] = Math.max(SA[k], f * .9); G[k] *= 1 - f;
+  }
+}
 export function bakeMap() {
   for (let k = 0; k < N * N; k++) {
     data[k * 4] = half(H[k]); data[k * 4 + 1] = half(G[k]); data[k * 4 + 2] = half(SH[k]); data[k * 4 + 3] = half(SA[k]);
