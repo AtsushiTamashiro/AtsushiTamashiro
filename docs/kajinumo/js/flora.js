@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { mat, U } from './shaders.js';
 import { placeRocks } from './rocks.js';
+import { earth, makeFarm } from './farm.js';
 import { prepare, makeHouses, nearSite } from './houses.js';
 import { rng, ground, inland, sandAt, slope, shade, pathX, LIGHT, START, lerp, clamp, smooth } from './land.js';
 
@@ -31,7 +32,7 @@ export function makeGrass({ tile, count, wide, tall = 1, seed, shift = .32, seg 
     varying float vK, vSh, vDry, vAo, vS, vTip; varying vec3 vP, vN;
     void main(){
       float edge; vec2 b = wrapAt(edge) + aX.xy * .9; vec4 m = land(b); float d = distance(b, uCam.xz);
-      vec4 R = fract(aR + aX.zwxy * 7.31); float a = R.w * 6.2832, y = position.y;
+      vec4 R = fract(vec4(aR.zw * vec2(57.31, 91.73) + aR.wz * 13.7, aR.zw) + aX.zwxy * 7.31); float a = R.w * 6.2832, y = position.y;
       // 株のまとまり:背たけと倒れる向きが、ひとかたまりごとにそろう
       vec2 cl = vec2(texture2D(uNoise, b / 9.7).r, texture2D(uNoise, b.yx / 13.1 + .4).r); float big = texture2D(uNoise, b / 71.).r;
       float h = (.16 + .30 * R.z * R.z + .34 * cl.x * (.5 + .5 * R.z) + .20 * big) * uTall * smoothstep(.12, .55, m.g + (R.w - .5) * .3) * edge * smoothstep(uInner, uInner * 1.4 + .01, d);
@@ -299,7 +300,7 @@ function lighthouse() {
 
 /* ---------- 植えつけ ---------- */
 export function plant(scene, small) {
-  prepare(); const r = rng(99), out = {};
+  prepare(); earth(); const r = rng(99), out = {};
   const place = (geo, spots, cast = true) => {
     const m = new THREE.InstancedMesh(geo, leafMat, spots.length), M = new THREE.Matrix4(), q = new THREE.Quaternion();
     spots.forEach(([x, z, s, a, dy = 0], i) => { m.setMatrixAt(i, M.compose(V(x, ground(x, z) + dy, z), q.setFromAxisAngle(UP, a), V(s, s, s))); });
@@ -313,6 +314,7 @@ export function plant(scene, small) {
   for (let z = START.z - 48; z < START.z - 18; z += 2) for (let o = 13; o < 30; o += 2) { const h = ground(pathX(z) + o, z); if (h > th) { th = h; tx = pathX(z) + o; tz = z; } }
   const tree = [[tx, tz, 1.2, 1]]; place(gajumaru(5, small ? 26000 : 52000), tree);
   solids.push({ x: tx, z: tz, r: 2 });
+  out.farm = makeFarm(scene, Shape, leafMat, small);
   // 民家と、それを台風から守るフクギの並木
   const hs = makeHouses(scene, leafMat, small), fk = [fukugi(41, small ? 3600 : 7000), fukugi(42, small ? 3600 : 7000)];
   for (const k of [0, 1]) { const m = place(fk[k], hs.fukugi.filter((_, i) => i % 2 === k)); m.frustumCulled = true; } for (const [x, z, s] of hs.fukugi) { solids.push({ x, z, r: .35 }); shade(x, z, 2.6 * s, .6); }

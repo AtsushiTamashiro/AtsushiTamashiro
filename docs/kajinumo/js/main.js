@@ -5,7 +5,7 @@ import { makeLand, makeSea } from './scenery.js';
 import { makeSky, light, cl } from './sky.js';
 import { makeShadow, makePost } from './post.js';
 import { makeGrass, makeUnder, plant, solids } from './flora.js';
-import { collide, blocked, wayOut } from './houses.js';
+import { collide, blocked, wayOut, rustle } from './houses.js';
 import { makeLife } from './life.js';
 import { Sound } from './audio.js';
 
@@ -146,7 +146,7 @@ function start(saved) {
     cam.position.set(pl.x + Math.cos(pl.yaw) * Math.sin(pl.bob * 4) * .018 * bob, pl.y + pl.eye + Math.sin(pl.bob * 8) * .022 * bob + (pl.sit && !calm ? Math.sin(t * .9) * .008 : 0), pl.z);
     cam.rotation.set(pl.pitch, pl.yaw + drift, 0, 'YXZ'); U.uCam.value.copy(cam.position); { const f = Math.max(0, Math.cos(pl.pitch * 1.15)); U.uFwd.value.set(-Math.sin(pl.yaw + drift) * f, -Math.cos(pl.yaw + drift) * f); }
     U.uCloudOff.value.addScaledVector(U.uWind.value, dt * .007);
-    sun(dt); flora.beam.rotation.y = t * .42; flora.beam.visible = U.uNight.value > .02; life.update(dt, t, pl); flora.rocks.update(t, pl); snd.update(t, gustAt(pl.x, pl.z), inland(pl.x, pl.z), U.uNight.value);
+    sun(dt); flora.beam.rotation.y = t * .42; flora.beam.visible = U.uNight.value > .02; life.update(dt, t, pl); flora.rocks.update(t, pl); flora.farm.update(t, pl); snd.update(t, gustAt(pl.x, pl.z), inland(pl.x, pl.z), U.uNight.value, rustle(pl.x, pl.z));
     if (S.begun) { busy -= dt; if (busy < 0 && !$('bar').matches(':focus-within,:hover')) document.body.classList.add('idle'); }
   }
   function draw() { sky.update(S.goal !== null); castShadow(); post.render(scene, cam); }

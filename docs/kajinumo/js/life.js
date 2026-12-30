@@ -47,7 +47,7 @@ export function makeLife(scene, flora, start) {
       for (const f of flocks) {
         // 先導役はプレイヤーの近くをゆっくり大きく回る
         const a = t * .075 + f.ph, D = 27 + 13 * Math.sin(t * .05 + f.ph * 3); f.c.lerp(v.set(pl.x + Math.cos(a) * D, 0, pl.z + Math.sin(a) * D), Math.min(1, dt * .5));
-        const roof = Math.max(...SITES.map(q => 7 * (1 - smooth(16, 30, Math.hypot(f.c.x - q.x, f.c.z - q.z))))), cy = Math.max(ground(f.c.x, f.c.z), 0) + 9.5 + roof + 4.5 * Math.sin(t * .11 + f.ph) + night * 60, hx = -Math.sin(a), hz = Math.cos(a);
+        const roof = Math.max(...SITES.map(q => (q.roof ?? 7) * (1 - smooth(16, 30, Math.hypot(f.c.x - q.x, f.c.z - q.z))))), cy = Math.max(ground(f.c.x, f.c.z), 0) + 9.5 + roof + 4.5 * Math.sin(t * .11 + f.ph) + night * 60, hx = -Math.sin(a), hz = Math.cos(a);
         f.b.forEach((b, i) => {
           w.set(f.c.x + hx * b.off.z + hz * b.off.x, cy + b.off.y + Math.sin(t * .7 + b.ph) * .7, f.c.z + hz * b.off.z - hx * b.off.x).sub(b.p);
           const far = w.length(); w.multiplyScalar(Math.min(1, 11 / far)); w.x += hx * 5.5; w.z += hz * 5.5;

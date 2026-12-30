@@ -5,19 +5,22 @@ import { mat } from './shaders.js';
 import { rng, lerp, clamp, smooth, level, lane, shade, pathX } from './land.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
-const PAINT = 0, PLANK = 1, TILE = 2, PAN = 3, MORTAR = 4, GLASS = 5, METAL = 6, CONC = 7, TIMBER = 8, SHOJI = 9, CLOTH = 10, BLOCK = 11, MATTE = 12, GLAZE = 13, TATAMI = 14, SAND = 15, STONE = 16, LAMP = 17;
+const PAINT = 0, PLANK = 1, TILE = 2, PAN = 3, MORTAR = 4, GLASS = 5, METAL = 6, CONC = 7, TIMBER = 8, SHOJI = 9, CLOTH = 10, BLOCK = 11, MATTE = 12, GLAZE = 13, TATAMI = 14, SAND = 15, STONE = 16, LAMP = 17, SOIL = 18, OLD = 19;
+export const KIND = { MORTAR, MATTE, GLAZE, SAND, STONE, SOIL, OLD };
 
 /* ---------- 敷地 ---------- */
 export const SITES = [
-  { x: -12, z: -18, a: .80, y: 14.8, hw: 10.5, hd: 9.5, front: .9, side: 7.6, out: [[2.9, 6.6], [0, 8.6], [0, 14]] },
-  { x: 27, z: -28, a: .35, y: 14.7, hw: 9, hd: 8.5, front: 1.2, side: 7.2, out: [[1.5, 6], [1.5, 13]] }];
+  { lane: [0, -2], x: -12, z: -18, a: .80, y: 14.8, hw: 10.5, hd: 9.5, front: .9, side: 7.6, out: [[2.9, 6.6], [0, 8.6], [0, 14]] },
+  { lane: [1.5, -14], x: 27, z: -28, a: .35, y: 14.7, hw: 9, hd: 8.5, front: 1.2, side: 7.2, out: [[1.5, 6], [1.5, 13]] },
+  { lane: [0, 12], roof: 0, x: -14, z: 26, a: Math.PI / 2, y: 10.1, hw: 10, hd: 14, front: -99, side: 0, out: [[0, 17]] },            // サトウキビ畑
+  { lane: [0, -53], roof: 0, x: 25, z: -60, a: -1.4, y: 15.5, hw: 5.5, hd: 4.5, back: 7, front: -99, side: 0, out: [[0, 3.4], [0, 9]] }];      // 亀甲墓
 for (const s of SITES) { s.c = Math.cos(s.a); s.s = Math.sin(s.a); s.rects = []; }
-const toW = (s, x, z) => [s.x + x * s.c + z * s.s, s.z - x * s.s + z * s.c], toL = (s, x, z) => { const X = x - s.x, Z = z - s.z; return [X * s.c - Z * s.s, X * s.s + Z * s.c]; };
-export const nearSite = (x, z, pad) => SITES.some(s => { const [X, Z] = toL(s, x, z); return Math.abs(X) < s.hw + pad && Math.abs(Z) < s.hd + pad; }) || LANES.some(L => L.some(p => Math.hypot(p[0] - x, p[1] - z) < 1.6 + pad * .3));
+export const toW = (s, x, z) => [s.x + x * s.c + z * s.s, s.z - x * s.s + z * s.c], toL = (s, x, z) => { const X = x - s.x, Z = z - s.z; return [X * s.c - Z * s.s, X * s.s + Z * s.c]; };
+export const nearSite = (x, z, pad) => SITES.some(s => { const [X, Z] = toL(s, x, z); return Math.abs(X) < s.hw + pad && Z < s.hd + pad && Z > -s.hd - pad - (s.back || 0); }) || LANES.some(L => L.some(p => Math.hypot(p[0] - x, p[1] - z) < 1.6 + pad * .3));
 const LANES = [];
 export function prepare() {
   for (const s of SITES) level(s.x, s.z, s.hw, s.hd, s.a, s.y, 7);
-  for (const [s, gx, tz] of [[SITES[0], 0, -2], [SITES[1], 1.5, -14]]) {      // 門から小道まで
+  for (const s of SITES) { const [gx, tz] = s.lane;      // 門から小道まで
     const a = toW(s, gx, s.hd - .5), b = toW(s, gx, s.hd + 5), d = [pathX(tz), tz], L = []; for (let i = 0; i <= 40; i++) { const t = i / 40, u = 1 - t; L.push([0, 1].map(k => u * u * a[k] + 2 * u * t * b[k] + t * t * d[k])); } LANES.push(L); lane(L, 1.25);
   }
 }
@@ -29,6 +32,8 @@ export function collide(x, z, r) {
     [x, z] = toW(s, X, Z); }
   return [x, z];
 }
+// サトウキビの葉ずれが聞こえるほど近いか(0〜1)
+export const rustle = (x, z) => { const s = SITES[2], [X, Z] = toL(s, x, z); return 1 - smooth(0, 18, Math.hypot(Math.max(Math.abs(X) - s.hw, 0), Math.max(Math.abs(Z) - s.hd, 0))); };
 export const blocked = (x, z, pad) => SITES.some(s => { const [X, Z] = toL(s, x, z); return s.rects.some(([a, b, c, d]) => X > a - pad && X < b + pad && Z > c - pad && Z < d + pad); });
 // おまかせ散歩で庭にいるとき、門の外へ出る向き
 export function wayOut(x, z) {
@@ -37,7 +42,7 @@ export function wayOut(x, z) {
 }
 
 /* ---------- 形をつくる道具 ---------- */
-class Build {
+export class Build {
   p = []; n = []; c = []; t = []; m = []; idx = []; occ = []; lamps = [];
   constructor(rays, sub) {
     this.sub = sub; this.R = Array.from({ length: rays }, (_, i) => { const u = (i + .5) / rays, a = i * 2.39996, r = Math.sqrt(u); return [Math.cos(a) * r, Math.sin(a) * r, Math.sqrt(1 - u)]; });
@@ -73,7 +78,7 @@ class Build {
   }
   // 自由な格子。fn(u, v) → 点
   sheet(nu, nv, fn, type, col, o = {}) {
-    const b = this.p.length / 3, P = [], e = 1e-3; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, q = fn(u, v), a = fn(u + e, v).sub(fn(u - e, v)), c = fn(u, v + e).sub(fn(u, v - e)), n = a.cross(c); if (n.lengthSq() < 1e-16) n.copy(q).sub(o.mid || V(0, 0, 0)); n.normalize(); if (o.flip) n.negate(); P.push(this.vert(q, n, type, typeof col === 'function' ? col(u, v) : col, o.tx ? o.tx(u, v, q) : [u, q.y, 1], o.seed || 0, o.ao)); }
+    const b = this.p.length / 3, P = [], e = 1e-3; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, q = fn(u, v), a = fn(u + e, v).sub(fn(u - e, v)), c = fn(u, v + e).sub(fn(u, v - e)), n = a.cross(c); if (n.lengthSq() < 1e-16) n.copy(q).sub(o.mid || V(0, 0, 0)); n.normalize(); if (o.out ? n.dot(V().copy(q).sub(o.out.isVector3 ? o.out : o.out(u, v))) < 0 : o.flip) n.negate(); P.push(this.vert(q, n, type, typeof col === 'function' ? col(u, v) : col, o.tx ? o.tx(u, v, q) : [u, q.y, 1], o.seed || 0, o.ao)); }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = b + j * (nu + 1) + i, c = a + nu + 1; o.flip ? this.idx.push(a, c, a + 1, a + 1, c, c + 1) : this.idx.push(a, a + 1, c, c, a + 1, c + 1); }
   }
   // 回転体。R = [[y, 半径], …]
@@ -86,7 +91,7 @@ class Build {
     return stand(new THREE.Mesh(g, material), s);
   }
 }
-const stand = (m, s) => { m.position.set(s.x, s.y + .05, s.z); m.rotation.y = s.a; m.layers.enable(1); m.updateMatrixWorld(); return m; };
+export const stand = (m, s) => { m.position.set(s.x, s.y + .05, s.z); m.rotation.y = s.a; m.layers.enable(1); m.updateMatrixWorld(); return m; };
 
 /* ---------- シーサー ---------- */
 function shisa(B, x, y, z, s, turn, open, cols, type) {
@@ -119,7 +124,7 @@ function tileRoof(B, r, ex, ez, y0, k, z0) {
 }
 
 /* ---------- 石垣 ---------- */
-function stones(walls, seed) {
+export function stones(walls, seed) {
   const r = rng(seed), src = new THREE.IcosahedronGeometry(1, 2).attributes.position, map = new Map(), U = [], I = [], P = [], Q = [], M = [], idx = [];
   for (let i = 0; i < src.count; i++) { const v = [src.getX(i), src.getY(i), src.getZ(i)], k = v.map(e => Math.round(e * 1e4)).join(); if (!map.has(k)) { map.set(k, U.length); U.push(v); } I.push(map.get(k)); }
   const stone = (x, y, z, a, sx, sy, sz) => { const o = P.length / 3, f = Array.from({ length: 6 }, () => r() * 6), c = Math.cos(a), s = Math.sin(a), tl = (r() - .5) * .42; for (const [X, Y, Z] of U) { const m = Math.max(Math.abs(X), Math.abs(Y), Math.abs(Z)), e = lerp(1, 1 / m, .50) * (1 + .10 * Math.sin(X * 3.1 + f[0]) * Math.sin(Y * 3.7 + f[1]) + .09 * Math.sin(Z * 4.3 + f[2]) * Math.sin(X * 5 + f[3]) + .05 * Math.sin(Y * 9 + f[4]) * Math.sin(X * 8 + f[5])); let px = X * e * sx, py = Y * e * sy, pz = Z * e * sz; [px, py] = [px - py * tl, py + px * tl]; P.push(x + px * c + pz * s, y + py, z - px * s + pz * c); const g = Math.max(Math.abs(X), Math.abs(Y)); M.push(2, clamp(1.1 - .85 * smooth(.66, .97, g) * (Y > .6 && y > 1.1 ? .2 : 1), .2, 1)); } for (const i of I) idx.push(o + i); };
@@ -250,7 +255,7 @@ function concrete(scene, s, rays, sub) {
 }
 
 /* ---------- 質感 ---------- */
-const houseMat = mat(`
+export const houseMat = mat(`
   attribute vec3 aCol, aM; attribute vec4 aT; varying vec3 vC, vP, vN, vL, vM; varying vec4 vT;
   void main(){
     vec4 w = modelMatrix * vec4(position, 1.); if (aM.x > 9.5 && aM.x < 10.5) { float g = gust(w.xz); w.xz += uWind * aT.y * aT.y * (.05 + .30 * g + .05 * sin(uTime * 3.1 + aT.x * 3. + position.x * 4.)) * uWindS; }
@@ -309,6 +314,18 @@ const houseMat = mat(`
       float a = vb(vP / 2.9), b = vb(vP * 1.7), g = vb(vP * 7.), pe = texture(uVol, vP * 2.3).g; c = mix(vec3(.36,.315,.23), vec3(.60,.545,.43), a * .35 + b * .35 + g * .3); c = mix(c, vec3(.22,.19,.13), smoothstep(.50, .78, a * .85 + b * .15) * .4); float sw = sin((vL.x * .9 + vL.z * .35 + a * 2.) * 42.) * smoothstep(12., 3., d); c = mix(c, c * 1.18, smoothstep(.75, .86, pe) * near);
       n = bump(n, vP, g * .020 + b * .02 + sw * .0018 + smoothstep(.72, .9, pe) * .012, near * .8); float ed = min(1., .25 + 1.2 * vb(vP * .8)); c = mix(c, vec3(.05,.075,.02), smoothstep(.56, .76, a) * .22 * ed);
     } else if (k == 16.) { float cav; c = limestone(vP, n, d, 9., cav); ao *= .5 + .5 * cav; }
+    else if (k == 19.) {                                   // 長く雨にうたれた漆喰と石:黒ずみ、地衣類、苔
+      vec3 q = vL.xyz * mat3(.80,.36,-.48, -.60,.48,-.64, 0.,.80,.60); float big = vb(q / 3.3), mid = vb(q / 1.27 + big * .7), fine = vb(q / .41 + mid * .5), gr = vb(vL * 4.7), st = vb(vec3(vL.x * 1.3, vL.y * .10, vL.z * 1.3) + big * .4);
+      c *= .74 + .30 * fine + .22 * mid; c = mix(c, vec3(.34,.29,.21), smoothstep(.46, .70, big) * .40);
+      float black = smoothstep(.40, .66, mid * .40 + fine * .22 + st * .38 * wall + big * .38 * (1. - wall) + .12 * max(n.y, 0.)); c = mix(c, vec3(.060,.060,.054) + .05 * gr, black * .80);
+      float li = smoothstep(.60, .68, vb(q / .62 + .4)) * smoothstep(.45, .6, vb(q / 2.1 + .7)); c = mix(c, vec3(.42,.43,.34), li * .5); c = mix(c, vec3(.075,.095,.030), smoothstep(.55, .0, vL.y + (mid - .5) * .9) * wall * .55 + smoothstep(.58, .74, big * .5 + fine * .5) * max(n.y, 0.) * .5);
+      n = bump(n, vP, fine * 1.6 + gr * .7 + vb(vL * 12.) * .25, .010 * near); ao *= .8 + .2 * fine; ro = .9; sp = .25;
+    }
+    else if (k == 18.) {                                   // 島尻マージ:赤い土くれ、わだち、枯れ葉の敷きもの
+      float a = vb(vP / 2.3), b = vb(vP * 1.6), g = vb(vP * 6.), cl_ = texture(uVol, vP * 1.9).g; c = mix(vec3(.080,.036,.022), vec3(.205,.104,.062), a * .4 + b * .35 + g * .25); c = mix(c, c * 1.35 + .015, smoothstep(.45, .95, cl_) * near * .6);
+      float lf = smoothstep(.60, .70, vb(vec3(vL.x * 5.5, .3, vL.z * .9)) * .6 + vb(vec3(vL.x * 9., .7, vL.z * 1.6 + vL.x)) * .4) * top; c = mix(c, vec3(.36,.29,.17) * (.6 + .6 * g), lf * .75);
+      float gr = smoothstep(.40, .58, a * .45 + b * .55) * max(smoothstep(.60, .15, abs(vL.x)), smoothstep(.45, .0, abs(abs(vL.x) - 1.55)) * .8); c = mix(c, vec3(.085,.12,.030) * (.6 + .8 * g), gr * .8); n = bump(n, vP, g * .030 + b * .05 + smoothstep(.4, 1., cl_) * .018, near * .8); ro = .9; sp = .2;
+    }
     else if (k == 17.) em = c * mix(vec3(.0), lamp * 9., 1.);
     else c *= .88 + .24 * vb(vL * 3.);
     float cl = 1. - .82 * cloudShade(vP.xz), l = dot(n, uSun), sh = shadow(vP + gn * .05, smoothstep(.75, .35, vM.y)); vec3 S = uSunCol * sh * cl;

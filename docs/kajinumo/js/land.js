@@ -112,6 +112,13 @@ export function level(x, z, hw, hd, a, h, blend) {
     const d = Math.hypot(Math.max(Math.abs(X * c - Z * s) - hw, 0), Math.max(Math.abs(X * s + Z * c) - hd, 0)); H[k] = lerp(h, H[k], smooth(1.4, 1.4 + blend, d)); G[k] *= smooth(-.2, 1.3, d);
   }
 }
+// 敷地の座標で盛り土をする。f(x, z) → { up: 地面をこの高さまで上げる, cap: これより高くしない }
+export function mound(t, f) {
+  for (let k = 0; k < N * N; k++) {
+    const X = ((k % N + .5) / N - .5) * SIZE - t.x, Z = (((k / N | 0) + .5) / N - .5) * SIZE - t.z; if (X * X + Z * Z > 900) continue;
+    const q = f(X * t.c - Z * t.s, X * t.s + Z * t.c); if (q.up > .01) H[k] = Math.max(H[k], lerp(Math.min(H[k], t.y), t.y + q.up, clamp(q.up))); H[k] = Math.min(H[k], t.y + q.cap);
+  }
+}
 export function lane(L, w) {
   for (let k = 0; k < N * N; k++) {
     const x = ((k % N + .5) / N - .5) * SIZE, z = (((k / N | 0) + .5) / N - .5) * SIZE; if (Math.abs(x) > 60 || Math.abs(z) > 60) continue;

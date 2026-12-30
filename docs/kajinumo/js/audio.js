@@ -45,9 +45,9 @@ export class Sound {
     const c = this.c, p = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if (p.pan) p.pan.value = Math.random() * 1.6 - .8; p.connect(this.out); p.connect(this.rev);
     const n = 2 + (Math.random() * 4 | 0), f0 = 2300 + Math.random() * 1500; for (let i = 0; i < n; i++) { const o = c.createOscillator(), g = c.createGain(), a = t + i * (.13 + Math.random() * .05); o.frequency.setValueAtTime(f0 * (1 + .25 * Math.random()), a); o.frequency.exponentialRampToValueAtTime(f0 * (.75 + Math.random() * .5), a + .09); g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(.014, a + .015); g.gain.exponentialRampToValueAtTime(.0002, a + .11); o.connect(g).connect(p); o.start(a); o.stop(a + .13); }
   }
-  update(t, gust, inl, night) {
+  update(t, gust, inl, night, cane = 0) {
     const c = this.c; if (!c || c.state !== 'running') return; const n = c.currentTime, S = (p, v, k = .35) => p.setTargetAtTime(v, n, k);
-    S(this.wind.g.gain, .10 + gust * .30); S(this.wind.b.frequency, 220 + gust * 520); S(this.whis.g.gain, gust * gust * .05); S(this.whis.b.frequency, 430 + gust * 260); S(this.leaf.g.gain, .006 + gust * .035);
+    S(this.wind.g.gain, .10 + gust * .30); S(this.wind.b.frequency, 220 + gust * 520); S(this.whis.g.gain, gust * gust * .05); S(this.whis.b.frequency, 430 + gust * 260); S(this.leaf.g.gain, .006 + gust * .035 + cane * (.012 + gust * .075)); S(this.leaf.b.frequency, 4200 - 900 * cane);
     const near = clamp(1 - (inl - 4) / 110); S(this.sea.g.gain, near * near * (.07 + .2 * Math.pow(.5 + .5 * Math.sin(t * .55), 2)) + .012); S(this.sea.b.frequency, 380 + 900 * near * (.5 + .5 * Math.sin(t * .55)));
     S(this.bug.gain, night * .006 * (.6 + .4 * Math.sin(t * .7)));
     if (n > this.chirp) { if (night < .4) this.bird(n + .05); this.chirp = n + 4 + this.r() * 11; }
