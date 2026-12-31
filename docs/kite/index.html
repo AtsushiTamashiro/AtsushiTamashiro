@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>美ら風カイト</title>
+<meta name="claude:search" content="沖縄の海を舞台にしたトゥーン調の3Dカイトサーフィンゲーム。大波で跳び、空中で回転やカイトループを決めながら、残波岬、万座毛、古宇利大橋、夕焼けの慶良間、花火の夜の宜野湾まで6kmを駆け抜ける。Toon-style kitesurfing arcade game set in Okinawa, made with three.js, for keyboard, touch or gamepad.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="沖縄の海を駆け抜ける、トゥーン調3Dカイトサーフィンゲーム">
+<meta name="theme-color" content="#0f79e0">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Mochiy Pop One";src:url(fonts/mochiy.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"M PLUS Rounded 1c";font-weight:800;src:url(fonts/mplus.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Mochiy Pop One";src:url(fonts/mochiy-latin.woff2) format("woff2");font-display:swap;unicode-range:U+20-FF}
+@font-face{font-family:"M PLUS Rounded 1c";font-weight:800;src:url(fonts/mplus-latin.woff2) format("woff2");font-display:swap;unicode-range:U+20-FF}
+:root{--navy:#14305c;--coral:#ff4f5e;--sun:#ffd338;--aqua:#19c3e6;--paper:#fffdf5;--pop:"Mochiy Pop One","Hiragino Maru Gothic ProN","Meiryo",sans-serif;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#1690e8}
+body{font:800 16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Meiryo",sans-serif;color:var(--navy);user-select:none;-webkit-user-select:none;touch-action:none;color-scheme:light}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+.st{color:#fff;-webkit-text-stroke:.22em var(--navy);paint-order:stroke fill;font-family:var(--pop);font-weight:400;line-height:1.05}
+#load{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#1690e8;transition:opacity .5s}#load.gone{opacity:0;pointer-events:none}#load p{font-size:26px;margin:0;padding:24px;text-align:center}
+.scr{position:fixed;inset:0;z-index:10;display:none}.scr.on{display:flex}
+
+/* タイトル */
+#title{flex-direction:column;justify-content:center;align-items:flex-start;gap:clamp(12px,2.4vh,24px);padding:calc(20px + var(--sat)) calc(24px + var(--sar)) calc(20px + var(--sab)) calc(clamp(20px,6vw,96px) + var(--sal));overflow:auto;touch-action:pan-y}
+#title h1{margin:0;font-size:clamp(58px,min(11vw,19vh),148px);line-height:.98;letter-spacing:-.02em;transform:rotate(-4deg);transform-origin:left;filter:drop-shadow(0 .06em 0 var(--navy))}
+#title h1 i{font-style:normal;display:block}#title h1 i+i{color:var(--sun);margin-left:.55em}
+#title h1 small{display:block;font-size:.17em;letter-spacing:.22em;margin:0 0 .3em .3em;-webkit-text-stroke-width:.3em}
+#tb{margin:0;font-size:19px;-webkit-text-stroke-width:.28em}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.btn{font-family:var(--pop);font-weight:400;font-size:21px;min-height:58px;padding:10px 30px;border-radius:999px;background:var(--paper);border:4px solid var(--navy);box-shadow:0 6px 0 var(--navy);transition:transform .08s,box-shadow .08s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 0 var(--navy)}.btn:active{transform:translateY(5px);box-shadow:0 1px 0 var(--navy)}
+.btn.go{background:var(--coral);color:#fff;font-size:28px;min-height:72px;padding:12px 46px}.btn.sm{font-size:16px;min-height:46px;padding:6px 20px;border-width:3px;box-shadow:0 4px 0 var(--navy)}
+#kites{display:flex;gap:10px}.kite{width:112px;padding:8px 6px 6px;border-radius:18px;border:4px solid transparent;color:#fff;text-align:center;font-size:15px}
+.kite canvas{width:88px;height:44px;display:block;margin:0 auto 2px;filter:drop-shadow(0 0 1px var(--navy)) drop-shadow(0 2px 0 var(--navy))}.kite span{text-shadow:0 0 4px var(--navy),0 0 4px var(--navy),0 1px 2px var(--navy)}
+.kite[aria-checked=true]{background:var(--paper);border-color:var(--navy);color:var(--navy)}.kite[aria-checked=true] span{text-shadow:none}
+
+/* 窓 */
+.dim{background:rgba(10,40,100,.42);align-items:center;justify-content:center;padding:calc(14px + var(--sat)) 14px calc(14px + var(--sab))}
+.card{background:var(--paper);border:5px solid var(--navy);border-radius:30px;box-shadow:0 9px 0 var(--navy);padding:24px clamp(18px,4vw,36px) 26px;width:min(560px,100%);max-height:100%;overflow:auto;text-align:center;touch-action:pan-y}
+.card h2{font:400 34px/1.15 var(--pop);margin:0 0 10px}.card .row{justify-content:center;margin-top:18px}
+#result.scr{align-items:center;justify-content:flex-end;padding:calc(14px + var(--sat)) calc(clamp(14px,5vw,80px) + var(--sar)) calc(14px + var(--sab)) 14px}#result .card{width:min(450px,100%)}
+#rm{margin:0 0 6px}.sc{display:flex;align-items:center;justify-content:center;gap:18px}#rank{font-size:92px}#rank.rS{color:var(--sun)}#rank.rA{color:#ff7a6b}#rank.rB{color:#5fdcf5}#rs{font:400 44px/1 var(--pop)}#rn{margin:4px 0 0;color:#d42f45}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:14px 0 0;text-align:left}dd{margin:0;text-align:right}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;text-align:left;margin:12px 0 0;align-items:center}.keys b{background:var(--navy);color:#fff;border-radius:9px;padding:3px 12px;text-align:center;white-space:nowrap}
+
+/* HUD */
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .3s}.playing #hud{opacity:1}
+#tl{position:absolute;left:calc(20px + var(--sal));top:calc(16px + var(--sat))}#score{font-size:clamp(30px,4.4vw,50px);font-variant-numeric:tabular-nums}
+#sl{font-size:18px;display:flex;align-items:center;gap:6px;margin-top:8px}#sl svg{width:26px;height:26px}
+#combo{display:none;margin-top:10px;width:128px}#combo.on{display:block}#cn{font-size:44px;color:var(--sun)}.mini{height:9px;border-radius:9px;background:var(--navy);padding:2px;margin-top:5px;overflow:hidden}.mini i{display:block;height:100%;border-radius:9px;background:var(--sun);transform-origin:left}
+#timer{position:absolute;left:50%;top:calc(12px + var(--sat));transform:translateX(-50%);text-align:center}#time{font-size:clamp(46px,6.4vw,74px);font-variant-numeric:tabular-nums}#timer.low #time{color:var(--coral);animation:beat .5s infinite alternate}@keyframes beat{to{transform:scale(1.14)}}
+#course{position:absolute;right:calc(82px + var(--sar));top:calc(32px + var(--sat));width:min(230px,24vw);height:12px;border-radius:9px;background:var(--navy);padding:3px}#pf{display:block;height:100%;border-radius:9px;background:var(--aqua);transform-origin:left}#pd{position:absolute;top:-8px;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:var(--coral);border:4px solid #fff;box-shadow:0 0 0 3px var(--navy)}
+#pz{position:absolute;right:calc(18px + var(--sar));top:calc(14px + var(--sat));width:48px;height:48px;border-radius:50%;background:var(--paper);border:4px solid var(--navy);pointer-events:none;display:grid;place-items:center}.playing #pz{pointer-events:auto}#pz::before{content:"";width:14px;height:16px;border:solid var(--navy);border-width:0 5px}
+#br{position:absolute;right:calc(24px + var(--sar));bottom:calc(20px + var(--sab));text-align:right}#speed{font-size:clamp(48px,6.6vw,80px);font-variant-numeric:tabular-nums}#br small{font-size:18px;margin-left:5px}
+#gauge{position:absolute;left:50%;bottom:calc(26px + var(--sab));transform:translateX(-50%);width:min(380px,44vw)}#gauge .st{font-size:17px;display:block;margin-bottom:5px}.bar{height:22px;border-radius:20px;background:var(--navy);padding:4px;overflow:hidden}#gf{display:block;height:100%;border-radius:20px;background:linear-gradient(#a7fbff,#19c3e6);transform-origin:left}.full #gf{background:linear-gradient(#fff3a0,#ffb81f)}
+#charge{position:absolute;left:50%;top:67%;width:140px;transform:translateX(-50%);opacity:0;transition:opacity .15s}#charge.on{opacity:1}#charge .bar{height:16px;padding:3px}#chf{display:block;height:100%;border-radius:20px;background:var(--coral);transform-origin:left}
+#alt{position:absolute;right:calc(26px + var(--sar));top:44%;font-size:50px;opacity:0;transition:opacity .2s}#alt.on{opacity:1}#alt small{font-size:.45em}
+#pops{position:absolute;left:50%;top:21%;transform:translateX(-50%);width:min(900px,96vw);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.pop{font-family:var(--pop);color:#fff;-webkit-text-stroke:9px var(--navy);paint-order:stroke fill;animation:pop 1.7s both}.pop b{display:block;font-weight:400;font-size:clamp(28px,4.6vw,50px);line-height:1.1}.pop span{font-size:clamp(16px,2.1vw,23px);-webkit-text-stroke-width:7px}.pop.good b{color:var(--sun)}.pop.gold b{color:var(--sun);font-size:clamp(38px,7vw,82px)}.pop.cool b{color:#8df4ff;font-size:clamp(24px,3.4vw,38px)}.pop.bad b{color:#ff9aa2}
+@keyframes pop{0%{transform:scale(.3) rotate(-7deg);opacity:0}9%{transform:scale(1.22) rotate(-3deg);opacity:1}17%{transform:scale(1) rotate(-2deg)}78%{opacity:1;transform:rotate(-2deg)}100%{opacity:0;transform:translateY(-34px) rotate(-2deg)}}
+#banner{position:absolute;left:0;right:0;top:35%;text-align:center;opacity:0}#banner.on{animation:ban 3.2s both}#bk{font-size:20px}#bn{font-size:clamp(38px,8vw,90px);margin:2px 0 8px}#bl{font-size:clamp(16px,2.2vw,24px)}
+@keyframes ban{0%{opacity:0;transform:translateX(-14vw)}12%,74%{opacity:1;transform:none}100%{opacity:0;transform:translateX(14vw)}}
+#hint{position:absolute;left:50%;bottom:calc(112px + var(--sab));transform:translate(-50%,14px);background:var(--paper);border:4px solid var(--navy);border-radius:20px;padding:7px 20px;opacity:0;transition:.25s;width:max-content;max-width:92vw;text-align:center}#hint.on{opacity:1;transform:translate(-50%,0)}
+
+/* タッチ */
+#ctl{position:fixed;inset:0;z-index:4;display:none}.touch.playing #ctl{display:block}#pad{position:absolute;left:0;top:80px;bottom:0;width:52%;touch-action:none}#stick{position:fixed;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:5px solid rgba(255,255,255,.75);background:rgba(20,48,92,.25);display:none;pointer-events:none}#stick.on{display:block}#knob{position:absolute;inset:26px;border-radius:50%;background:#fff;border:4px solid var(--navy)}
+.tb{position:absolute;border-radius:50%;border:5px solid var(--navy);font-family:var(--pop);font-weight:400;touch-action:none;box-shadow:0 6px 0 var(--navy)}.tb.on{transform:translateY(4px);box-shadow:0 2px 0 var(--navy)}#bj{right:calc(22px + var(--sar));bottom:calc(30px + var(--sab));width:112px;height:112px;background:var(--coral);color:#fff;font-size:18px}#bb{right:calc(142px + var(--sar));bottom:calc(26px + var(--sab));width:78px;height:78px;background:var(--sun);font-size:26px}
+.touch #br{bottom:auto;top:calc(72px + var(--sat))}.touch #speed{font-size:36px}.touch #br small{font-size:14px}.touch #gauge{width:min(210px,36vw);left:calc(20px + var(--sal));transform:none;bottom:calc(16px + var(--sab))}.touch #hint{bottom:calc(164px + var(--sab))}
+body:not(.touch) #hint{left:calc(20px + var(--sal));bottom:calc(24px + var(--sab));max-width:26vw;transform:translateY(14px);text-align:left}body:not(.touch) #hint.on{transform:none}
+@media(max-width:640px){#title{justify-content:space-between;align-items:center}#title h1{margin-top:4vh}#title .b{display:flex;flex-direction:column;align-items:center;gap:14px}.row{justify-content:center}.kite{width:102px}#course{display:none}#timer{top:calc(60px + var(--sat))}#result.scr{align-items:flex-end}}
+#title .b{display:flex;flex-direction:column;gap:clamp(12px,2.4vh,22px)}
+@media(max-height:480px){#title h1{font-size:52px}#title h1 i{display:inline}#title h1 i+i{margin-left:.1em}.btn.go{min-height:54px;font-size:22px}.btn{min-height:46px;font-size:17px;padding:6px 22px}.kite{width:96px}.kite canvas{width:66px;height:33px}#pops{top:14%}#rank{font-size:56px}#rs{font-size:32px}.card{padding:14px 20px 18px}dl{margin-top:6px;gap:0 14px}.card .row{margin-top:10px}#hint{bottom:calc(16px + var(--sab))!important}}
+@media(prefers-reduced-motion:reduce){.pop,#banner.on{animation-name:fade}@keyframes fade{0%,100%{opacity:0}10%,80%{opacity:1}}#timer.low #time{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="ctl"><div id="pad"></div><div id="stick"><div id="knob"></div></div><button class="tb" id="bb" aria-label="風で加速">風</button><button class="tb" id="bj">ジャンプ</button></div>
+<div id="hud">
+  <div id="tl"><div class="st" id="score">0</div><div class="st" id="sl"><svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.1.9-5.2 5 1.3 7.1L12 17.9l-6.3 3.5L7 14.3l-5.2-5 7.1-.9z" fill="#ffd338" stroke="#14305c" stroke-width="2.4" stroke-linejoin="round"/></svg><span id="stars">0</span></div><div id="combo"><div class="st" id="cn">×2</div><div class="mini"><i id="cbar"></i></div></div></div>
+  <div id="timer"><div class="st" id="time">60</div></div>
+  <div id="course"><i id="pf"></i><i id="pd"></i></div>
+  <button id="pz" aria-label="一時停止"></button>
+  <div id="alt" class="st"><span id="an">0</span><small>m</small></div>
+  <div id="br" class="st"><span id="speed">0</span><small>km/h</small></div>
+  <div id="charge"><div class="bar"><i id="chf"></i></div></div>
+  <div id="gauge"><span class="st">風</span><div class="bar"><i id="gf"></i></div></div>
+  <div id="banner"><div class="st" id="bk"></div><div class="st" id="bn"></div><div class="st" id="bl"></div></div>
+  <div id="pops" aria-live="polite"></div>
+  <div id="hint"></div>
+</div>
+<section id="title" class="scr">
+  <h1 class="st"><small>ちゅらかぜカイト</small><i>美ら風</i><i>カイト</i></h1>
+  <div class="b">
+    <p id="tb" class="st"></p>
+    <div id="kites" role="radiogroup" aria-label="カイトをえらぶ"></div>
+    <div class="row"><button class="btn go" id="go">海へ出る</button><button class="btn" id="cr">のんびり</button></div>
+    <div class="row"><button class="btn sm" id="hb">あそびかた</button><button class="btn sm" id="mute">音 ON</button></div>
+  </div>
+</section>
+<section id="help" class="scr dim"><div class="card"><h2>あそびかた</h2>
+  <div class="keys"><b>← →</b><span>曲がる。空中では横回転</span><b>↑ ↓</b><span>空中で前転・後転</span><b>スペース</b><span>長押しで力をため、はなすとジャンプ。空中でもう一度押すとカイトループ、押し続けるとグラブ</span><b>Shift</b><span>風ゲージを使って加速</span><b>P / M</b><span>一時停止 / 音</span></div>
+  <p>大波のてっぺんまでスペースを押し続けると大ジャンプ。技を決めてきれいに着水すると、加速して時間も増えます。</p>
+  <p>スマホは左がわドラッグとボタン。「のんびり」は時間制限も着水しっぱいもなし。</p>
+  <div class="row"><button class="btn" id="hc">とじる</button></div></div></section>
+<section id="pause" class="scr dim"><div class="card"><h2>ひとやすみ</h2><div class="row"><button class="btn go" id="resume">つづける</button></div><div class="row"><button class="btn sm" id="retry">最初から</button><button class="btn sm" id="home2">タイトルへ</button></div></div></section>
+<section id="result" class="scr"><div class="card"><h2 id="rt"></h2><p id="rm"></p><div class="sc"><div class="st" id="rank"></div><div><div id="rs"></div><p id="rn"></p></div></div><dl id="rl"></dl><div class="row"><button class="btn" id="again">もう一本!</button><button class="btn sm" id="home">タイトルへ</button></div></div></section>
+<div id="load"><p class="st" id="lt">風を待っています…</p></div>
+<script>addEventListener('error',function(e){var l=document.getElementById('lt');if(l)l.textContent='読み込めませんでした。WebGL 対応のブラウザで開き直してください。';console.error(e.message)});</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
